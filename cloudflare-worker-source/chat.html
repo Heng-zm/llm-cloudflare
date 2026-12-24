@@ -10,6 +10,8 @@
 <meta property="og:description" content="Hand tasks to Chat Agent: it runs built-in tools (time zones, math, page reader, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/chat">
+<meta property="og:site_name" content="LLM Gateway">
+<link rel="canonical" href="https://llm-cloudflare-gateway.hengk7401.workers.dev/chat">
 <meta property="og:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,7 +20,7 @@
 <meta name="twitter:title" content="LLM Gateway · Chat Agent">
 <meta name="twitter:description" content="Hand tasks to Chat Agent: it runs built-in tools (time zones, math, page reader, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
 <meta name="twitter:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root{
   color-scheme:dark;
@@ -96,15 +98,13 @@ button{font-family:inherit}
 
 /* App shell */
 .chat-app{flex:1 1 auto;min-height:0;display:flex;width:100%;position:relative}
-.chat-app[data-sidebar="closed"] .sidebar{display:none}
 .sidebar{
-  width:308px;flex:0 0 308px;min-height:0;overflow-y:auto;overscroll-behavior:contain;
-  background:linear-gradient(180deg,#0f121b 0%,#0c0e15 100%);
-  border-right:1px solid var(--line);padding:14px 14px 16px;
+  flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;
+  background:transparent;border-right:0;padding:14px 16px 16px;
   display:flex;flex-direction:column;gap:14px;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;
 }
 .sidebar::-webkit-scrollbar{width:8px}
-.sidebar::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px;border:2px solid #0e1118}
+.sidebar::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px;border:2px solid transparent}
 .sidebar-top{display:flex;align-items:center;gap:8px}
 .new-chat-btn{
   flex:1 1 auto;display:inline-flex;align-items:center;gap:9px;min-height:42px;padding:10px 14px;
@@ -121,7 +121,6 @@ button{font-family:inherit}
 }
 .icon-btn:hover{background:var(--surface-2);border-color:var(--line-strong);color:var(--ink)}
 .icon-btn svg{width:18px;height:18px}
-.sidebar-close{display:none}
 .side-label{
   font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;
   color:var(--muted);margin:0 0 8px;padding:0 2px;
@@ -512,7 +511,20 @@ textarea{line-height:1.5;resize:vertical}
 .pill.warn{background:rgba(251,191,36,.1);color:var(--warn-ink);border-color:rgba(251,191,36,.3)}
 .pill.bad{background:rgba(248,113,113,.1);color:var(--bad-ink);border-color:rgba(248,113,113,.3)}
 
-.sidebar-scrim{display:none}
+/* Settings dialog (replaces the chat sidebar) */
+.settings-dialog{
+  width:min(460px,94vw);max-height:min(88vh,880px);margin:auto;padding:0;
+  border:1px solid var(--line-strong);border-radius:20px;background:var(--surface);color:var(--ink);
+  box-shadow:0 40px 96px -32px rgba(0,0,0,.9),0 0 0 1px rgba(139,124,255,.1);overflow:hidden;
+}
+.settings-dialog[open]{display:flex;flex-direction:column;animation:uxDlgIn .3s var(--ux-ease) both}
+.settings-dialog::backdrop{background:rgba(5,7,11,.66);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);animation:uxBdIn .25s ease both}
+@keyframes uxDlgIn{from{opacity:0;transform:translateY(14px) scale(.97)}to{opacity:1;transform:none}}
+@keyframes uxBdIn{from{opacity:0}to{opacity:1}}
+.dialog-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:13px 16px 11px;border-bottom:1px solid var(--line);flex:none}
+.dialog-head h2{margin:0;font-size:15px;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.dialog-head .icon-btn{width:32px;height:32px;border-radius:9px}
+.dialog-head .icon-btn svg{width:15px;height:15px}
 
 /* Responsive */
 @media(max-width:980px){
@@ -520,19 +532,7 @@ textarea{line-height:1.5;resize:vertical}
   .brand-icon{width:30px;height:30px;border-radius:8px;font-size:13px}
   .nav{order:3;flex:1 0 100%;margin-left:0;flex-wrap:wrap;overflow:visible;gap:2px}
   .nav a{padding:6px 10px;font-size:12.5px}
-  .sidebar{
-    position:fixed;top:0;left:0;bottom:0;z-index:70;width:min(86vw,330px);flex:none;
-    transform:translateX(-105%);transition:transform .22s ease;box-shadow:24px 0 60px -30px rgba(0,0,0,.9);
-    padding-top:18px;
-  }
-  .chat-app[data-sidebar="open"] .sidebar{transform:none}
-  .chat-app[data-sidebar="closed"] .sidebar{display:flex}
-  .sidebar-close{display:grid}
-  .sidebar-scrim{
-    display:block;position:fixed;inset:0;z-index:60;background:rgba(5,7,11,.62);
-    backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);opacity:0;pointer-events:none;transition:opacity .2s;
-  }
-  .chat-app[data-sidebar="open"] .sidebar-scrim{opacity:1;pointer-events:auto}
+  .settings-dialog{width:min(460px,96vw)}
   .chat-top{padding:10px 14px}
   .chat-thread{padding:18px 14px 6px}
   .composer-dock{padding:4px 12px 10px}
@@ -582,7 +582,6 @@ textarea{line-height:1.5;resize:vertical}
   .composer textarea{font-size:16px;padding:3px 2px 3px 0}
   .composer-hint{display:none}
   .composer-note{font-size:10.5px;padding:0 6px}
-  .sidebar{width:min(90vw,330px)}
   .chat-top .pane-bar{padding:6px 10px}
   .ctx-list,.tl-list,.project-list{max-height:260px}
 }
@@ -773,14 +772,249 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
 .tool-panel .ctx-summary{margin:0 2px}
 .tool-hint{margin:0 2px;font-size:11px;line-height:1.5;color:var(--muted)}
 .ctx-actions .conv-action{flex:1 1 0;justify-content:center;white-space:nowrap}
+/* ===== UX refresh: component style + motion ===== */
+:root{
+  --ux-ease:cubic-bezier(.22,.8,.24,1);
+  --ux-spring:cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes uxMsgIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
+@keyframes uxFloat{from{transform:translateY(0)}to{transform:translateY(-5px)}}
+/* Messages: one-shot entrance on append / restore */
+.msg{animation:uxMsgIn .3s var(--ux-ease) both}
+/* Empty state: settle + idle float on the icon */
+.chat-empty{animation:uxMsgIn .55s var(--ux-ease) both}
+.chat-empty-icon{animation:uxFloat 5.5s 1.2s ease-in-out infinite alternate}
+.chat-empty h2,.chat-empty p,.suggestions{animation:uxMsgIn .6s var(--ux-ease) backwards}
+.suggestion{animation:uxMsgIn .5s var(--ux-ease) backwards}
+.suggestion:nth-child(1){animation-delay:.1s}
+.suggestion:nth-child(2){animation-delay:.17s}
+.suggestion:nth-child(3){animation-delay:.24s}
+.suggestion:nth-child(4){animation-delay:.31s}
+.suggestion:nth-child(5){animation-delay:.38s}
+.suggestion:nth-child(6){animation-delay:.45s}
+/* Suggestions: richer hover */
+.suggestion{transition:border-color .18s,background .18s,transform .22s var(--ux-ease),box-shadow .25s}
+.suggestion:active{transform:translateY(0) scale(.99)}
+.suggestion strong{transition:color .18s}
+.suggestion:hover strong{color:var(--accent-ink)}
+/* Agent trace: smooth expand + step entrances */
+.agent-trace{transition:border-color .2s}
+.agent-trace[open]{border-color:var(--accent-line)}
+.agent-trace[open] .agent-steps{animation:uxMsgIn .26s var(--ux-ease)}
+.agent-step{animation:uxMsgIn .26s var(--ux-ease) backwards}
+.agent-step[data-state="running"] .agent-step-dot{box-shadow:0 0 12px rgba(139,124,255,.35)}
+.agent-step-chev{transition:transform .25s var(--ux-ease)}
+/* Composer: deeper focus glow */
+.composer{transition:border-color .2s,box-shadow .3s var(--ux-ease),background .2s}
+.composer:focus-within{box-shadow:0 0 0 3px rgba(139,124,255,.2),0 26px 52px -30px rgba(109,94,252,.28)}
+.icon-send:active:not(:disabled){transform:translateY(0) scale(.9)}
+.icon-stop:active:not(:disabled){transform:scale(.9)}
+.new-chat-btn:active{transform:translateY(0) scale(.98)}
+.new-chat-btn{position:relative;overflow:hidden;isolation:isolate}
+.new-chat-btn::after{content:"";position:absolute;top:-30%;bottom:-30%;left:0;width:36%;pointer-events:none;background:linear-gradient(105deg,transparent,rgba(255,255,255,.14),transparent);transform:translate3d(-160%,0,0) skewX(-18deg);transition:transform .7s var(--ux-ease)}
+.new-chat-btn:hover::after{transform:translate3d(360%,0,0) skewX(-18deg)}
+/* Icon + utility buttons: press feedback everywhere */
+.icon-btn,.ws-btn{transition:background .15s,border-color .15s,color .15s,transform .12s var(--ux-ease)}
+.icon-btn:active,.ws-btn:active{transform:scale(.94)}
+.conv-item{transition:border-color .15s,background .15s,transform .2s var(--ux-ease),box-shadow .25s}
+.conv-item:hover{transform:translateY(-1px);border-color:#414a63;box-shadow:0 10px 22px -16px rgba(0,0,0,.7)}
+.conv-action{transition:border-color .15s,color .15s,background .15s,transform .12s}
+.conv-action:active:not(:disabled){transform:scale(.96)}
+.msg-copy,.result-copy{transition:background .15s,border-color .15s,color .15s,transform .12s}
+.msg-copy:active,.result-copy:active{transform:scale(.96)}
+.key-toggle:active{transform:translateY(-50%) scale(.95)}
+.ctx-row,.tl-row,.proj-row{transition:border-color .15s,background .15s}
+.ctx-row:hover,.tl-row:hover,.proj-row:hover{border-color:var(--line-strong)}
+.tool-tab{transition:background .18s,border-color .18s,color .18s,box-shadow .2s}
+.tool-tab:active{transform:scale(.98)}
+
+/* ===== Chat Agent polish pass ===== */
+/* Message bubbles: richer surfaces */
+.msg-user .msg-bubble{
+  background:linear-gradient(150deg,rgba(139,124,255,.28),rgba(109,94,252,.16) 55%,rgba(87,79,220,.12));
+  border-color:rgba(139,124,255,.42);
+  box-shadow:0 14px 30px -22px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.08);
+}
+.msg-assistant .msg-bubble{
+  background:linear-gradient(180deg,rgba(23,27,39,.88),rgba(18,21,29,.7));
+  border-color:rgba(139,124,255,.15);
+  box-shadow:0 16px 38px -28px rgba(0,0,0,.9),inset 0 1px 0 rgba(255,255,255,.04);
+}
+.msg-assistant:hover .msg-bubble{border-color:rgba(139,124,255,.24)}
+/* Message footer (copy): quiet until hovered */
+.msg-foot{opacity:.6;transition:opacity .2s ease}
+.msg:hover .msg-foot,.msg:focus-within .msg-foot{opacity:1}
+.msg-assistant .msg-bubble:hover ~ .msg-foot{opacity:1}
+/* Composer: glassy panel + clearer focus state */
+.composer{
+  background:linear-gradient(180deg,rgba(24,28,40,.92),rgba(18,21,29,.92));
+  border-radius:22px;
+  box-shadow:0 1px 2px rgba(0,0,0,.25),0 26px 52px -32px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.composer:focus-within{
+  border-color:rgba(139,124,255,.62);
+  box-shadow:0 0 0 3px rgba(139,124,255,.16),0 26px 52px -30px rgba(109,94,252,.3),inset 0 1px 0 rgba(255,255,255,.05);
+}
+.composer textarea::placeholder{color:#6b7389}
+.icon-send{background:linear-gradient(135deg,#9a8cff,#6d5efc);border-color:#8b7cff}
+.icon-send:hover:not(:disabled){background:linear-gradient(135deg,#b0a4ff,#8b7cff);border-color:#b9afff}
+/* Agent trace: stepped panel feel */
+.agent-trace{
+  border-radius:14px;
+  background:linear-gradient(180deg,rgba(19,23,34,.92),rgba(15,18,27,.85));
+  box-shadow:0 1px 2px rgba(0,0,0,.25),inset 0 1px 0 rgba(255,255,255,.03);
+}
+.agent-trace-summary{padding:9px 12px;transition:color .15s,background .15s;border-radius:14px}
+.agent-trace-summary:hover{background:rgba(139,124,255,.05)}
+.agent-trace-icon{width:19px;height:19px;border-radius:7px}
+.agent-steps{background:rgba(8,10,16,.5);border-radius:0 0 14px 14px}
+.agent-step{padding:7px 8px;border-radius:10px;transition:background .15s}
+.agent-step:hover{background:rgba(255,255,255,.03)}
+.agent-step-dot{border-radius:7px;transition:background .2s,border-color .2s,color .2s}
+.agent-step-detail{background:rgba(6,8,14,.55);border-radius:10px}
+.agent-step-args,.agent-step-result{background:rgba(6,8,14,.6);border-radius:8px}
+.agent-step-rerun{border-radius:8px}
+.tok-key{color:#b9a8ff}
+.tok-str{color:#7ee0a8}
+.tok-num{color:#fbbf24}
+.tok-bool{color:#7dd3fc}
+.agent-step-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.agent-step-copy{padding:1px 7px;font-size:9.5px;min-height:20px;border-radius:5px;opacity:.7}
+.agent-step-copy:hover,.agent-step-copy:focus-visible{opacity:1}
+/* Markdown code blocks inside replies */
+.md-code{border-radius:12px;box-shadow:0 10px 26px -22px rgba(0,0,0,.8)}
+.md-code-head{background:rgba(139,124,255,.06);transition:background .15s}
+.md-code:hover .md-code-head{background:rgba(139,124,255,.1)}
+.md-code-copy{border-radius:7px}
+/* Sidebar: calmer conversation cards inside the settings dialog */
+.conv-item{border-radius:12px;padding:9px 10px}
+.conv-item .conv-icon{width:26px;height:26px;border-radius:8px}
+.conv-title{letter-spacing:-.005em}
+.side-label{letter-spacing:.12em}
+.side-section{border-top:1px solid var(--line-soft)}
+/* Empty state + suggestions */
+.chat-empty-icon{border-radius:18px;box-shadow:0 20px 44px -16px rgba(109,94,252,.7),inset 0 1px 0 rgba(255,255,255,.3)}
+.chat-empty h2{letter-spacing:-.04em}
+.suggestion{border-radius:14px}
+/* Tool tabs: active tab tinted like the brand */
+.tool-tab.is-active{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink);box-shadow:0 1px 2px rgba(0,0,0,.3)}
+.tool-tab.is-active .tool-badge{border-color:var(--accent-line)}
+.tool-badge{border-radius:999px}
+/* Workspace buttons + panes */
+.pane-bar{backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.chat-pane.is-drop-target{outline-style:solid;border-radius:16px;background:rgba(139,124,255,.04)}
+.ctx-chip{border-radius:9px}
+/* Status strip in the header */
+.status-pill{border-radius:999px}
+/* Agent step: live running state */
+.agent-step-result.is-loading{min-height:54px;border-color:var(--line-soft);background:linear-gradient(90deg,#10131d,#1d2231,#10131d);background-size:200% 100%;animation:uxShimmer 1.1s linear infinite}
+.agent-step-result.reveal-in{animation:uxMsgIn .28s var(--ux-ease)}
+@keyframes uxShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.agent-step-result.is-loading{animation:none}}
+/* Branch navigation on the newest reply */
+.branch-nav{display:inline-flex;align-items:center;gap:2px;margin-left:2px}
+.branch-btn{
+  font:inherit;font-size:13px;font-weight:700;line-height:1;color:var(--accent-ink);background:transparent;
+  border:1px solid var(--accent-line);border-radius:7px;width:22px;height:22px;display:inline-grid;place-items:center;cursor:pointer;
+  transition:background .15s,color .15s,transform .12s;
+}
+.branch-btn:hover{background:var(--accent-soft);color:#fff}
+.branch-btn:active{transform:scale(.92)}
+.branch-lab{font-size:11px;font-weight:600;color:var(--muted);padding:0 4px;white-space:nowrap}
+
+/* ===== Background polish ===== */
+body::before{animation:bgGlow 26s ease-in-out infinite alternate}
+@keyframes bgGlow{from{opacity:.8;transform:scale(1)}to{opacity:1;transform:scale(1.05)}}
+body::after{
+  content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"),
+    radial-gradient(52% 44% at 16% 116%,rgba(139,92,246,.09),transparent 70%),
+    radial-gradient(44% 34% at 106% 62%,rgba(56,189,248,.06),transparent 70%),
+    radial-gradient(120% 120% at 50% 36%,transparent 56%,rgba(4,5,9,.4) 100%);
+  background-size:180px 180px,auto,auto,auto;
+  animation:bgDrift 32s ease-in-out infinite alternate;will-change:transform,opacity;
+}
+@keyframes bgDrift{from{opacity:.82;transform:translate3d(0,0,0) scale(1)}to{opacity:1;transform:translate3d(-1.6%,1%,0) scale(1.03)}}
+
+/* ===== Animated pattern background ===== */
+.bg-aurora{
+  position:fixed;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;z-index:-2;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(109,94,252,.09),rgba(56,189,248,.05) 22%,rgba(217,119,87,.04) 45%,rgba(59,130,246,.05) 68%,rgba(109,94,252,.09));
+  filter:blur(60px);opacity:.55;will-change:transform;
+  animation:bgAuroraSpin 110s linear infinite;
+}
+@keyframes bgAuroraSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(max-width:760px){.bg-aurora{display:none}}
+
+/* ===== Dot grid pattern (animated, seamless pan, softened for the chat) ===== */
+.bg-dots{
+  position:fixed;inset:-26px;z-index:-1;pointer-events:none;opacity:.32;
+  background-image:radial-gradient(rgba(139,124,255,.11) 1px,transparent 1.5px);
+  background-size:26px 26px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.45) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.45) 100%);
+  animation:dotsPan 70s linear infinite;will-change:transform;
+}
+@keyframes dotsPan{from{transform:translate3d(0,0,0)}to{transform:translate3d(-26px,-26px,0)}}
+@media(max-width:640px){.bg-dots{opacity:.22}}
+
+/* ===== Typography scale ===== */
+:root{
+  --fs-xs:11px;
+  --fs-sm:12.5px;
+  --fs-md:13.5px;
+  --fs-base:14px;
+  --fs-lg:15.5px;
+}
+body{font-size:var(--fs-base);letter-spacing:.002em;text-rendering:optimizeLegibility}
+p,li{font-size:var(--fs-base)}
+small,.composer-hint,.composer-note,.models-note,.msg-info,.side-footnote,.empty-note{font-size:var(--fs-sm)}
+h1,h2,h3{letter-spacing:-.02em}
+code,pre{font-variant-ligatures:none}
+/* ===== Interactive dot field (Antigravity-style cursor tracking) ===== */
+.bg-dot-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.85}
+/* ===== Mobile header ===== */
+@media(max-width:980px){
+  .topbar-inner{
+    flex-wrap:nowrap;padding:9px 16px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));
+    gap:10px;overflow:visible;
+  }
+  .nav{
+    order:0;flex:0 1 auto;min-width:0;margin-left:auto;gap:1px;
+    flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;-ms-overflow-style:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+    mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:0 0 auto;padding:7px 9px;font-size:12.5px}
+}
+@media(max-width:560px){
+  .topbar-inner{padding-top:8px;padding-bottom:8px;gap:8px}
+  .brand-name{font-size:13.5px}
+  .nav a{padding:6px 8px;font-size:12px}
+}
+/* ===== Motion restraint (calmer ambience) ===== */
+.bg-aurora{opacity:.4;animation-duration:150s}
+body::before{animation-duration:44s}
+body::after{animation-duration:60s}
+.bg-dot-canvas{opacity:.7}
+@keyframes uxMsgIn{from{opacity:0;transform:translate3d(0,6px,0)}to{opacity:1;transform:none}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 </head>
 <body>
+<div class="bg-aurora" aria-hidden="true"></div>
+<div class="bg-dots" aria-hidden="true"></div>
+<canvas class="bg-dot-canvas" id="bg-dot-canvas" aria-hidden="true"></canvas>
 <div class="bg-spotlight" id="bg-spotlight" aria-hidden="true"></div>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/" aria-label="LLM Gateway home">
-      <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+      <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='19' height='19' aria-hidden='true' focusable='false'><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
       <span class="brand-name">LLM Gateway</span>
       <span class="tag">Chat Agent</span>
     </a>
@@ -794,16 +1028,19 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
   </div>
 </header>
 
-<div class="chat-app" id="chat-app" data-sidebar="open">
-  <div class="sidebar-scrim" id="sidebar-scrim" aria-hidden="true"></div>
-  <aside class="sidebar" id="sidebar" aria-label="Chat Agent and connection settings">
+<div class="chat-app" id="chat-app">
+  <dialog class="settings-dialog" id="settings-dialog" aria-label="Chat settings">
+    <div class="dialog-head">
+      <h2>Chat settings</h2>
+      <button type="button" class="icon-btn" id="sidebar-close" aria-label="Close settings" title="Close settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+    <div class="sidebar" id="sidebar" aria-label="Chat Agent and connection settings">
     <div class="sidebar-top">
       <button type="button" class="new-chat-btn" id="clear-chat" title="Clear the conversation but keep your key and model">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
         New chat
-      </button>
-      <button type="button" class="icon-btn sidebar-close" id="sidebar-close" aria-label="Close sidebar" title="Close sidebar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
       </button>
     </div>
 
@@ -830,7 +1067,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       <div class="field">
         <label for="key">Client API key</label>
         <div class="key-field">
-          <input id="key" type="password" placeholder="sk-gw-..." autocomplete="off" autocapitalize="off" spellcheck="false" required>
+          <input id="key" type="password" placeholder="sk-ozollm-..." autocomplete="off" autocapitalize="off" spellcheck="false" required>
           <button type="button" class="key-toggle" id="toggle-key" aria-label="Show API key" aria-pressed="false">Show</button>
         </div>
       </div>
@@ -914,12 +1151,13 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       <a href="/status" target="_blank" rel="noopener">Status</a>
     </div>
     <p class="side-footnote">LLM Gateway &middot; OpenAI-compatible proxy on Cloudflare Workers.</p>
-  </aside>
+    </div>
+  </dialog>
 
   <main class="chat-main">
     <div class="chat-top">
-      <button type="button" class="icon-btn" id="sidebar-toggle" aria-label="Hide sidebar" aria-expanded="true" aria-controls="sidebar" title="Toggle sidebar">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></svg>
+      <button type="button" class="icon-btn" id="settings-open" aria-label="Open chat settings" aria-haspopup="dialog" aria-controls="settings-dialog" title="Chat settings (key, model, tools)">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>
       </button>
       <h1 id="page-title">New chat</h1>
       <div class="chat-top-spacer"></div>
@@ -949,7 +1187,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
             <div class="chat-empty" id="chat-empty" data-role="empty">
               <span class="chat-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span>
               <h2>What should Chat Agent <span class="accent">work on?</span></h2>
-              <p>Ask a question or hand over a task. Chat Agent can call built-in tools &mdash; time, calculator, page reader, docs search, status, models, and key usage &mdash; then answer in Markdown. Add your key in the sidebar to start.</p>
+              <p>Ask a question or hand over a task. Chat Agent can call built-in tools &mdash; time, calculator, page reader, docs search, status, models, and key usage &mdash; then answer in Markdown. Add your key in chat settings (the sliders icon, top left) to start.</p>
               <div class="suggestions">
                 <button type="button" class="suggestion" data-suggestion="Fetch https://example.com and summarize what the page says in 3 short bullets. Use the fetch_url tool."><strong>Read a web page for me</strong><span>Uses the page reader tool</span></button>
                 <button type="button" class="suggestion" data-suggestion="What time is it in Tokyo right now? Compare it with my local time using the get_current_time tool with the timezone Asia/Tokyo."><strong>What time is it in Tokyo?</strong><span>Checks another time zone</span></button>
@@ -1884,7 +2122,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     if(code === 'upstream_read_failed') return 'The gateway lost the upstream provider response (connection dropped or stalled mid-reply). Retry shortly; if it persists, ask the gateway operator.';
     if(code === 'upstream_response_too_large') return 'The upstream provider response was too large for the gateway. Retry with a shorter reply or start a new chat.';
     if(s >= 300 && s < 400) return 'The upstream provider returned a redirect, which the gateway does not follow. Ask the gateway operator to set the provider base URL to the final endpoint.';
-    if(code === 'authentication_error') return 'Your API key is missing, wrong, or revoked. Ask the gateway operator for a valid sk-gw-... key.';
+    if(code === 'authentication_error') return 'Your API key is missing, wrong, or revoked. Ask the gateway operator for a valid sk-ozollm-... key.';
     if(code === 'model_not_allowed') return 'Use a model ID from GET /v1/models, or ask the gateway operator which model IDs are allowed.';
     if(code === 'provider_key_not_configured') return 'The gateway operator needs to configure the provider API key in Admin Provider settings or as the PROVIDER_API_KEY Worker secret.';
     if(s === 413 || code === 'payload_too_large') return 'The request is too large. Start a new chat or shorten the conversation.';
@@ -1907,7 +2145,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       message = err.message || ''; code = err.code || ''; type = err.type || ''; hint = err.hint || '';
     }
     if(!message) message = fallback || ('Request failed (HTTP ' + status + ')');
-    if(!hint) hint = status ? localHint(status, code, message) : 'Enter a client API key (sk-gw-...) from the gateway operator, then try again.';
+    if(!hint) hint = status ? localHint(status, code, message) : 'Enter a client API key (sk-ozollm-...) from the gateway operator, then try again.';
     return { status: status, message: message, code: code, type: type, hint: hint };
   }
   function networkErrorData(){
@@ -2097,6 +2335,27 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     }
     return s;
   }
+  function tintJSON(value){
+    var raw = prettyRaw(value);
+    if(!/^[\s]*[\[{]/.test(raw)) return esc(raw);
+    var out = '';
+    var re = /("(?:\\.|[^"\\])*")(\s*:)?|(\b(?:true|false|null)\b)|(-?\d+(?:\.\d+)?(?:e[+-]?\d+)?)/gi;
+    var last = 0, m;
+    while((m = re.exec(raw)) !== null){
+      out += esc(raw.slice(last, m.index));
+      if(m[1] !== undefined){
+        if(m[2]){ out += '<span class="tok-key">' + esc(m[1]) + '</span>' + esc(m[2]); }
+        else { out += '<span class="tok-str">' + esc(m[1]) + '</span>'; }
+      } else if(m[3] !== undefined){
+        out += '<span class="tok-bool">' + esc(m[3]) + '</span>';
+      } else {
+        out += '<span class="tok-num">' + esc(m[0]) + '</span>';
+      }
+      last = re.lastIndex;
+    }
+    out += esc(raw.slice(last));
+    return out;
+  }
   function copyPlainText(text, btn, label){
     copyText(text).then(function(){ flashCopyLabel(btn, label, 'Copied'); }, function(){ flashCopyLabel(btn, label, 'Select and copy'); });
   }
@@ -2113,7 +2372,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     function showRerun(out){
       var ms = elapsedMs(t0);
       entry.lastRerun = { at: Date.now(), ms: ms, ok: !out.error, content: String(out.content == null ? '' : out.content), summary: out.summary || '' };
-      els.rerunEl.textContent = '// re-run in ' + ms + ' ms · ' + (out.error ? 'error' : 'ok') + '\n' + prettyRaw(entry.lastRerun.content || '');
+      els.rerunEl.innerHTML = esc('// re-run in ' + ms + ' ms · ' + (out.error ? 'error' : 'ok') + '\n') + tintJSON(entry.lastRerun.content || '');
       if(out.error) els.rerunEl.setAttribute('data-state', 'error');
       els.rerunNote.textContent = 'Re-ran in ' + ms + ' ms · ' + (out.error ? 'failed' : 'ok') + (out.summary ? ' · ' + shortText(out.summary, 80) : '');
       btn.disabled = false;
@@ -2152,11 +2411,15 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     sum.appendChild(nameEl); sum.appendChild(stateEl); sum.appendChild(timeEl); sum.appendChild(chev);
     var detail = document.createElement('div'); detail.className = 'agent-step-detail';
     var labA = document.createElement('div'); labA.className = 'agent-step-label'; labA.textContent = 'Arguments (raw)';
+    var copyArgsBtn = document.createElement('button'); copyArgsBtn.type = 'button'; copyArgsBtn.className = 'mini-btn agent-step-copy'; copyArgsBtn.textContent = 'Copy'; copyArgsBtn.title = 'Copy raw arguments';
+    labA.appendChild(copyArgsBtn);
     var argsEl = document.createElement('pre'); argsEl.className = 'agent-step-args'; argsEl.textContent = prettyRaw(rawArgs);
     var labR = document.createElement('div'); labR.className = 'agent-step-label'; labR.textContent = 'Result (raw)';
+    var copyResBtn = document.createElement('button'); copyResBtn.type = 'button'; copyResBtn.className = 'mini-btn agent-step-copy'; copyResBtn.textContent = 'Copy'; copyResBtn.title = 'Copy raw result';
+    labR.appendChild(copyResBtn);
     var resEl = document.createElement('pre'); resEl.className = 'agent-step-result' + (prefill ? '' : ' hidden');
     if(prefill){
-      resEl.textContent = prettyRaw(prefill.content != null && prefill.content !== '' ? prefill.content : ('→ ' + (prefill.summary || '')));
+      resEl.innerHTML = tintJSON(prefill.content != null && prefill.content !== '' ? prefill.content : ('→ ' + (prefill.summary || '')));
       resEl.setAttribute('data-state', prefill.error ? 'error' : 'done');
       if(prefill.error) resEl.setAttribute('data-state', 'error');
     }
@@ -2186,6 +2449,31 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       var text = 'Tool: ' + entry.name + '\nID: ' + (entry.id || 'n/a') + '\nState: ' + (entry.error ? 'error' : 'ok') + (entry.cached ? ' (cached)' : '') + '\nDuration: ' + (entry.ms != null ? entry.ms + ' ms' : 'n/a') + '\n\nArguments (raw):\n' + prettyRaw(entry.rawArgs) + '\n\nResult (raw):\n' + prettyRaw(entry.content || entry.summary || '') + (entry.lastRerun ? '\n\nLast re-run: ' + entry.lastRerun.ms + ' ms · ' + (entry.lastRerun.ok ? 'ok' : 'error') + '\n' + prettyRaw(entry.lastRerun.content) : '');
       copyPlainText(text, copyBtn, 'Copy log');
     });
+    copyArgsBtn.addEventListener('click', function(){ copyPlainText(entry.rawArgs, copyArgsBtn, 'Copy'); });
+    copyResBtn.addEventListener('click', function(){ copyPlainText(entry.content || entry.summary || '', copyResBtn, 'Copy'); });
+    if(!prefill){
+      /* Live running state: type the args in, tick the elapsed timer, hold a shimmer slot for the result. */
+      var argsFull = argsEl.textContent || '';
+      if(argsFull.length > 8){
+        argsEl.textContent = '';
+        var ai = 0;
+        var chunk = Math.max(3, Math.ceil(argsFull.length / 48));
+        step._argTimer = setInterval(function(){
+          if(!step.li.isConnected){ clearInterval(step._argTimer); step._argTimer = null; return; }
+          ai = Math.min(argsFull.length, ai + chunk);
+          argsEl.textContent = argsFull.slice(0, ai);
+          if(ai >= argsFull.length){ clearInterval(step._argTimer); step._argTimer = null; argsEl.innerHTML = tintJSON(entry.rawArgs); }
+        }, 26);
+      } else {
+        argsEl.innerHTML = tintJSON(entry.rawArgs);
+      }
+      step._tickTimer = setInterval(function(){
+        if(!step.li.isConnected){ clearInterval(step._tickTimer); step._tickTimer = null; return; }
+        if(step.timeEl) step.timeEl.textContent = elapsedMs(step.startedAt) + ' ms';
+      }, 120);
+      resEl.classList.remove('hidden');
+      resEl.classList.add('is-loading');
+    }
     return step;
   }
   function finishTraceStep(step, out, opts){
@@ -2193,14 +2481,17 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     opts = opts || {};
     var ok = !out.error;
     var ms = elapsedMs(step.startedAt);
+    if(step._argTimer){ clearInterval(step._argTimer); step._argTimer = null; if(step.argsEl) step.argsEl.innerHTML = tintJSON(step.entry.rawArgs); }
+    if(step._tickTimer){ clearInterval(step._tickTimer); step._tickTimer = null; }
     step.li.setAttribute('data-state', ok ? 'done' : 'error');
     if(opts.cached) step.li.setAttribute('data-cached', 'true');
     step.stateEl.textContent = opts.cached ? 'Cached' : (ok ? 'Done' : 'Failed');
     if(step.timeEl) step.timeEl.textContent = opts.cached ? 'reused' : (ms + ' ms');
-    step.resEl.classList.remove('hidden');
+    step.resEl.classList.remove('is-loading');
+    step.resEl.classList.add('reveal-in');
     step.resEl.setAttribute('data-state', ok ? 'done' : 'error');
     var raw = String(out.content != null ? out.content : '');
-    step.resEl.textContent = prettyRaw(raw || ('→ ' + (out.summary || '')));
+    step.resEl.innerHTML = tintJSON(raw || ('→ ' + (out.summary || '')));
     step.resEl.title = raw.slice(0, 2000);
     step.entry.content = raw;
     step.entry.summary = shortText(out.summary || out.content || '', 320);
@@ -2259,7 +2550,17 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       regen.setAttribute('aria-label', 'Regenerate reply');
       regen.textContent = 'Regenerate';
       ph.footEl.appendChild(regen);
+      var nav = buildBranchNav();
+      if(nav) ph.footEl.appendChild(nav);
     }
+    var fork = document.createElement('button');
+    fork.type = 'button';
+    fork.className = 'msg-copy';
+    fork.setAttribute('data-fork', '');
+    fork.title = 'Branch the conversation from this reply — the original stays untouched';
+    fork.setAttribute('aria-label', 'Fork conversation from this reply');
+    fork.textContent = 'Fork';
+    ph.footEl.appendChild(fork);
     if(nearBottom()) scrollThreadToEnd();
   }
   function clearRegenerateButtons(){
@@ -2357,7 +2658,10 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
 
   /* ---------- Workspace: panes & threads ---------- */
   function newThreadState(id, title){
-    return { id: id, title: title || 'New chat', messages: [], activeTurnStart: -1, snapshots: [], pendingContext: [], activeSnapshotId: null, errorState: { retryable: false, copy: '' } };
+    var t = { id: id, title: title || 'New chat', messages: [], activeTurnStart: -1, snapshots: [], pendingContext: [], activeSnapshotId: null, errorState: { retryable: false, copy: '' } };
+    t.branches = { main: { id: 'main', parentId: null, forkIndex: 0, label: 'Main', messages: t.messages, at: Date.now() } };
+    t.activeBranch = 'main';
+    return t;
   }
   function initThreads(){
     threads = { a: newThreadState('a', 'New chat'), b: newThreadState('b', 'New chat') };
@@ -2847,7 +3151,36 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     var snaps = (t && t.snapshots) ? t.snapshots.slice().reverse() : [];
     listEl.innerHTML = '';
     updateToolBadges();
-    if(!snaps.length){ if(emptyEl) emptyEl.classList.remove('hidden'); return; }
+    var showedBranches = false;
+    if(t && t.branches && Object.keys(t.branches).length > 1){
+      showedBranches = true;
+      var all = Object.keys(t.branches).map(function(k){ return t.branches[k]; });
+      all.sort(function(a, b){
+        var aa = a.id === t.activeBranch ? 1 : 0, bb = b.id === t.activeBranch ? 1 : 0;
+        return bb - aa || (b.at || 0) - (a.at || 0);
+      });
+      all.forEach(function(b){
+        var li = document.createElement('li');
+        li.className = 'tl-row' + (b.id === t.activeBranch ? ' is-current' : '');
+        var dot = document.createElement('span'); dot.className = 'tl-dot'; dot.setAttribute('aria-hidden', 'true');
+        var txt = document.createElement('span'); txt.className = 'tl-text';
+        var lab = document.createElement('span'); lab.className = 'tl-label'; lab.textContent = b.label || b.id; lab.title = b.label || '';
+        var metaParts = [cntOf(b.messages) + (cntOf(b.messages) === 1 ? ' msg' : ' msgs')];
+        if(b.parentId) metaParts.push('fork');
+        var meta = document.createElement('span'); meta.className = 'tl-meta'; meta.textContent = metaParts.join(' · ');
+        txt.appendChild(lab); txt.appendChild(meta);
+        if(b.id === t.activeBranch){
+          var on = document.createElement('span'); on.className = 'tl-meta'; on.textContent = 'Active';
+          li.appendChild(dot); li.appendChild(txt); li.appendChild(on);
+        } else {
+          var sw = document.createElement('button'); sw.type = 'button'; sw.className = 'mini-btn'; sw.setAttribute('data-branch-switch', b.id); sw.textContent = 'Switch'; sw.title = 'Switch to this branch';
+          li.appendChild(dot); li.appendChild(txt); li.appendChild(sw);
+        }
+        listEl.appendChild(li);
+      });
+    }
+    function cntOf(list){ var n = 0; (list || []).forEach(function(m){ if(contextEligible(m) && !m.drop) n++; }); return n; }
+    if(!snaps.length){ if(emptyEl) emptyEl.classList.toggle('hidden', showedBranches); return; }
     if(emptyEl) emptyEl.classList.add('hidden');
     snaps.forEach(function(snap){
       var li = document.createElement('li');
@@ -2877,6 +3210,8 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     if(!snap) return false;
     messages = cloneMessages(snap.messages);
     t.messages = messages;
+    var curBranch = t.branches && t.branches[t.activeBranch];
+    if(curBranch) curBranch.messages = messages;
     activeTurnStart = -1;
     t.activeTurnStart = -1;
     t.activeSnapshotId = snap.id;
@@ -2888,6 +3223,97 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     setConversationTitle(snap.title || 'New chat');
     announce('Restored checkpoint from ' + new Date(snap.at).toLocaleTimeString() + '.');
     return true;
+  }
+  /* ---------- Branches (fork a conversation from any reply) ---------- */
+  function ensureBranches(){
+    var t = threads[currentId];
+    if(!t.branches){
+      t.branches = { main: { id: 'main', parentId: null, forkIndex: 0, label: 'Main', messages: t.messages, at: Date.now() } };
+      t.activeBranch = 'main';
+    }
+    return t;
+  }
+  function branchAlternates(){
+    var t = ensureBranches();
+    var cur = t.branches[t.activeBranch];
+    if(!cur || !cur.parentId || !t.branches[cur.parentId]) return [];
+    var alts = [t.branches[cur.parentId]];
+    Object.keys(t.branches).forEach(function(k){
+      var b = t.branches[k];
+      if(b !== cur && b.parentId === cur.parentId && b.forkIndex === cur.forkIndex) alts.push(b);
+    });
+    alts.sort(function(a, b){ return (a.at || 0) - (b.at || 0); });
+    return alts;
+  }
+  function cycleBranch(dir){
+    if(busy){ announce('Finish or stop the current reply before switching branches.'); return; }
+    var t = ensureBranches();
+    var cur = t.branches[t.activeBranch];
+    var alts = branchAlternates();
+    if(!alts.length) return;
+    var set = alts.slice();
+    set.unshift(cur);
+    var pos = 0;
+    for(var i = 0; i < set.length; i++){ if(set[i] === cur){ pos = i; break; } }
+    var next = set[(pos + dir + set.length) % set.length];
+    switchBranch(next.id);
+  }
+  function forkFromIndex(index){
+    if(busy){ announce('Finish or stop the current reply before forking.'); return; }
+    var t = ensureBranches();
+    index = Number(index);
+    if(!isFinite(index) || index < 0 || index >= t.messages.length){ announce('Nothing to fork at this point.'); return; }
+    var msgs = cloneMessages(t.messages.slice(0, index + 1));
+    var lastUser = '';
+    for(var i = msgs.length - 1; i >= 0; i--){ if(msgs[i] && msgs[i].role === 'user' && msgs[i].content){ lastUser = String(msgs[i].content); break; } }
+    var id = 'f' + Date.now().toString(36) + Math.floor(Math.random() * 1e4).toString(36);
+    t.branches[id] = { id: id, parentId: t.activeBranch, forkIndex: index, label: shortText(lastUser || 'Fork', 32), messages: msgs, at: Date.now() };
+    switchBranch(id);
+  }
+  function switchBranch(id){
+    var t = ensureBranches();
+    var b = t.branches[id];
+    if(!b) return;
+    stashActiveThread();
+    t.activeBranch = id;
+    t.messages = b.messages;
+    messages = t.messages;
+    activeTurnStart = -1;
+    t.activeTurnStart = -1;
+    hideError();
+    renderThread();
+    updateEmpty();
+    updateSessionStats();
+    renderTimelinePanel();
+    announce('Switched to branch: ' + (b.label || b.id) + '.');
+  }
+  function buildBranchNav(){
+    var t = threads ? threads[currentId] : null;
+    if(!t || !t.branches) return null;
+    var cur = t.branches[t.activeBranch];
+    if(!cur || !cur.parentId) return null;
+    var alts = branchAlternates();
+    if(!alts.length) return null;
+    var wrap = document.createElement('span');
+    wrap.className = 'branch-nav';
+    function mk(dir){
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'branch-btn';
+      b.setAttribute('data-branch-cycle', String(dir));
+      b.setAttribute('aria-label', dir < 0 ? 'Previous branch' : 'Next branch');
+      b.title = 'Cycle between branches from this point';
+      b.textContent = dir < 0 ? '‹' : '›';
+      return b;
+    }
+    wrap.appendChild(mk(-1));
+    var lab = document.createElement('span');
+    lab.className = 'branch-lab';
+    lab.title = 'Branch: ' + (cur.label || cur.id);
+    lab.textContent = 'Branch ' + (alts.length + 1);
+    wrap.appendChild(lab);
+    wrap.appendChild(mk(1));
+    return wrap;
   }
   function renderThread(){
     var root = $('chat-messages'); if(!root) return;
@@ -3005,7 +3431,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       resetModels();
     }
     clearTimeout(modelTimer);
-    if(!/^sk-gw-[A-Za-z0-9_-]{20,}$/.test(key)) return;
+    if(!/^sk-(?:ozollm|ozo|gw)-[A-Za-z0-9_-]{20,}$/.test(key)) return;
     if(key === loadedModelsKey || key === modelsRequestKey) return;
     modelTimer = setTimeout(function(){ loadModels(true); }, 450);
   }
@@ -3187,7 +3613,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     var key = keyValue();
     var text = $('message').value.trim();
     if(!key){
-      showError(0, null, 'Enter your client API key first (sk-gw-...), then send your message.', { title: 'API key needed' });
+      showError(0, null, 'Enter your client API key first (sk-ozollm-...), then send your message.', { title: 'API key needed' });
       focusKey();
       return;
     }
@@ -3593,7 +4019,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     if(busy) return;
     var key = keyValue();
     if(!key){
-      showError(0, null, isRetry ? 'Enter your client API key to retry this message.' : 'Enter your client API key first (sk-gw-...), then send your message.', { title: 'API key needed' });
+      showError(0, null, isRetry ? 'Enter your client API key to retry this message.' : 'Enter your client API key first (sk-ozollm-...), then send your message.', { title: 'API key needed' });
       focusKey();
       return;
     }
@@ -3658,6 +4084,8 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     var t = threads[currentId];
     messages = [];
     t.messages = messages;
+    t.branches = { main: { id: 'main', parentId: null, forkIndex: 0, label: 'Main', messages: messages, at: Date.now() } };
+    t.activeBranch = 'main';
     t.snapshots = [];
     t.activeSnapshotId = null;
     t.pendingContext = [];
@@ -3727,32 +4155,28 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     focusKey();
   }
 
-  /* ---------- Sidebar + conversation title ---------- */
-  var appEl = $('chat-app');
-  var sidebarToggle = $('sidebar-toggle');
+  /* ---------- Settings dialog + conversation title ---------- */
+  var settingsDialog = $('settings-dialog');
+  var settingsOpenBtn = $('settings-open');
   var sidebarClose = $('sidebar-close');
-  var sidebarScrim = $('sidebar-scrim');
   var mobileQ = window.matchMedia('(max-width: 980px)');
-  var desktopSidebarOpen = true;
   function sidebarIsMobile(){ return mobileQ.matches; }
+  function openSettings(){
+    if(settingsDialog && typeof settingsDialog.showModal === 'function' && !settingsDialog.open) settingsDialog.showModal();
+  }
+  function closeSettings(){
+    if(settingsDialog && settingsDialog.open) settingsDialog.close();
+  }
   function setSidebar(open){
-    if(!appEl) return;
-    appEl.setAttribute('data-sidebar', open ? 'open' : 'closed');
-    if(sidebarToggle){
-      sidebarToggle.setAttribute('aria-expanded', open ? 'true' : 'false');
-      sidebarToggle.setAttribute('aria-label', open ? 'Hide sidebar' : 'Show sidebar');
-    }
+    if(!open) closeSettings();
   }
   function toggleSidebar(){
-    if(!appEl) return;
-    var open = appEl.getAttribute('data-sidebar') === 'open';
-    if(!sidebarIsMobile()) desktopSidebarOpen = !open;
-    setSidebar(!open);
+    openSettings();
   }
   function focusKey(){
-    if(sidebarIsMobile()) setSidebar(true);
-    else if(appEl && appEl.getAttribute('data-sidebar') !== 'open'){ desktopSidebarOpen = true; setSidebar(true); }
-    $('key').focus();
+    openSettings();
+    var k = $('key');
+    if(k) k.focus();
   }
   function setConversationTitle(text){
     var t = String(text || 'New chat').replace(/\s+/g, ' ').trim() || 'New chat';
@@ -3762,21 +4186,11 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     var pt = $('page-title'); if(pt) pt.textContent = t;
     syncPaneTitles();
   }
-  if(sidebarToggle) sidebarToggle.addEventListener('click', toggleSidebar);
-  if(sidebarClose) sidebarClose.addEventListener('click', function(){ setSidebar(false); if(sidebarToggle) sidebarToggle.focus(); });
-  if(sidebarScrim) sidebarScrim.addEventListener('click', function(){ setSidebar(false); });
-  document.addEventListener('keydown', function(ev){
-    if(ev.key === 'Escape' && sidebarIsMobile() && appEl && appEl.getAttribute('data-sidebar') === 'open'){
-      setSidebar(false);
-      if(sidebarToggle) sidebarToggle.focus();
-    }
+  if(settingsOpenBtn) settingsOpenBtn.addEventListener('click', toggleSidebar);
+  if(sidebarClose) sidebarClose.addEventListener('click', function(){ closeSettings(); });
+  if(settingsDialog) settingsDialog.addEventListener('click', function(ev){
+    if(ev.target === settingsDialog) closeSettings();
   });
-  function syncSidebar(){
-    setSidebar(sidebarIsMobile() ? false : desktopSidebarOpen);
-  }
-  if(mobileQ.addEventListener) mobileQ.addEventListener('change', syncSidebar);
-  else if(mobileQ.addListener) mobileQ.addListener(syncSidebar);
-  syncSidebar();
 
   /* ---------- Events ---------- */
   initWorkspace();
@@ -3984,6 +4398,22 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       regenerateReply(regenBtn.closest('.msg'));
       return;
     }
+    var forkBtn = t.closest('[data-fork]');
+    if(forkBtn){
+      var froot = forkBtn.closest('.msg');
+      forkFromIndex(froot ? froot.getAttribute('data-index') : NaN);
+      return;
+    }
+    var cycBtn = t.closest('[data-branch-cycle]');
+    if(cycBtn){
+      cycleBranch(Number(cycBtn.getAttribute('data-branch-cycle')) || 0);
+      return;
+    }
+    var swBtn = t.closest('[data-branch-switch]');
+    if(swBtn){
+      switchBranch(swBtn.getAttribute('data-branch-switch'));
+      return;
+    }
     var btn = t.closest('[data-copy-msg]');
     if(btn){
       var root = btn.closest('.msg');
@@ -4125,6 +4555,80 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', function(){ el.style.opacity = '0'; });
   })();
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if(reduce || coarse) return;
+  var canvas = document.getElementById('bg-dot-canvas');
+  if(!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  if(!ctx) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = 0, h = 0;
+  var STEP = 26, RADIUS = 170;
+  var mx = -1e4, my = -1e4;
+  var energy = 0, raf = 0, lastMove = 0;
+  var px = -1, py = -1;
+  function resize(){
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if(energy > 0.02){ lastMove = performance.now(); schedule(); }
+  }
+  function drawDots(){
+    ctx.clearRect(0, 0, w, h);
+    var c = 13;
+    var x0 = c + Math.ceil((mx - RADIUS - c) / STEP) * STEP;
+    var x1 = c + Math.floor((mx + RADIUS - c) / STEP) * STEP;
+    var y0 = c + Math.ceil((my - RADIUS - c) / STEP) * STEP;
+    var y1 = c + Math.floor((my + RADIUS - c) / STEP) * STEP;
+    for(var y = y0; y <= y1; y += STEP){
+      for(var x = x0; x <= x1; x += STEP){
+        var dx = x - mx, dy = y - my;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if(d > RADIUS) continue;
+        var t = 1 - d / RADIUS;
+        ctx.globalAlpha = Math.pow(t, 1.7) * 0.45 * energy;
+        ctx.beginPath();
+        ctx.arc(x, y, 1.1 + t * 1.3, 0, 6.2832);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(){
+    raf = 0;
+    var idle = (performance.now() - lastMove) > 700;
+    if(!idle){
+      energy += (1 - energy) * 0.2;
+      if(energy > 0.995) energy = 1;
+      if(px !== mx || py !== my || energy < 0.99) drawDots();
+      px = mx; py = my;
+      raf = requestAnimationFrame(frame);
+    } else if(energy > 0.02){
+      energy *= 0.88;
+      drawDots();
+      raf = requestAnimationFrame(frame);
+    } else {
+      energy = 0;
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+  function schedule(){ if(!raf) raf = requestAnimationFrame(frame); }
+  window.addEventListener('pointermove', function(e){
+    mx = e.clientX; my = e.clientY;
+    lastMove = performance.now();
+    schedule();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function(){ lastMove = 0; schedule(); });
+  window.addEventListener('blur', function(){ lastMove = 0; schedule(); });
+  window.addEventListener('resize', resize);
+  resize();
 })();
 </script>
 </body>

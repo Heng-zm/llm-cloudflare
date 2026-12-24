@@ -29,6 +29,12 @@ DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214"
 # SETTINGS_CACHE_TTL_MS = "10000"
 # STATUS_CACHE_TTL_MS = "3000"
 
+# Supabase analytics/log database (applied via supabase/schema.sql).
+# Set these as Worker secrets instead of committing them:
+#   npx wrangler secret put SUPABASE_URL
+#   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+# When unset, the Worker falls back to D1 for request_logs and dashboard analytics.
+
 [triggers]
 crons = ["17 3 * * *"]
 

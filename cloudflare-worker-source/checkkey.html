@@ -10,6 +10,8 @@
 <meta property="og:description" content="Verify a client key, see its limits and monthly budget, and inspect only that key's usage — live.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/checkkey">
+<meta property="og:site_name" content="LLM Gateway">
+<link rel="canonical" href="https://llm-cloudflare-gateway.hengk7401.workers.dev/checkkey">
 <meta property="og:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -18,7 +20,7 @@
 <meta name="twitter:title" content="LLM Gateway · Check Key">
 <meta name="twitter:description" content="Verify a client key, see its limits and monthly budget, and inspect only that key's usage — live.">
 <meta name="twitter:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
-<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <style>
 :root{
   color-scheme:dark;
@@ -69,7 +71,7 @@ button{font-family:inherit}
   position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);
   background:rgba(11,13,18,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
 }
-.topbar-inner{max-width:1120px;margin:0 auto;padding:13px 28px;display:flex;align-items:center;gap:20px}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:13px 28px;display:flex;align-items:center;gap:20px}
 .brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--ink);flex:none}
 .brand-icon{
   width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;
@@ -88,7 +90,7 @@ button{font-family:inherit}
 }
 .nav a:hover,.nav a[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
 
-main{max-width:1120px;margin:0 auto;padding:0 28px 56px}
+main{max-width:1180px;margin:0 auto;padding:0 28px 56px}
 
 /* Hero */
 .page-hero{position:relative;isolation:isolate;padding:54px 0 26px}
@@ -313,7 +315,7 @@ td code{font-size:11.5px;white-space:nowrap}
 
 /* Footer */
 .site-footer{border-top:1px solid var(--line);background:var(--surface);padding:30px 0 26px;color:var(--muted);font-size:12px}
-.footer-inner{max-width:1120px;margin:0 auto;padding:0 28px}
+.footer-inner{max-width:1180px;margin:0 auto;padding:0 28px}
 .footer-top{display:flex;justify-content:space-between;align-items:center;gap:12px 16px;flex-wrap:wrap}
 .footer-brand{display:flex;align-items:center;gap:9px;min-width:0}
 .footer-brand .brand-icon{width:26px;height:26px;border-radius:8px;font-size:11px;box-shadow:none}
@@ -442,14 +444,146 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
 
 /* Cursor spotlight behind the content */
 .bg-spotlight{position:fixed;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;pointer-events:none;z-index:-1;opacity:0;transition:opacity .4s ease;will-change:transform;background:radial-gradient(circle,rgba(139,124,255,.13) 0%,rgba(56,189,248,.06) 40%,transparent 70%);mix-blend-mode:screen}
+/* ===== UX refresh: component style + motion ===== */
+:root{
+  --ux-ease:cubic-bezier(.22,.8,.24,1);
+  --ux-spring:cubic-bezier(.34,1.56,.64,1);
+}
+@keyframes uxIn{from{opacity:0;transform:translate3d(0,16px,0)}to{opacity:1;transform:none}}
+@keyframes uxResultIn{from{opacity:0;transform:translateY(6px) scale(.985)}to{opacity:1;transform:none}}
+@keyframes uxBudgetSheen{0%{transform:translateX(-110%)}60%,100%{transform:translateX(110%)}}
+/* Hero: staggered entrance */
+.eyebrow,.page-hero h1,.page-hero .lead,.hero-points,.status-strip{animation:uxIn .7s var(--ux-ease) backwards}
+.page-hero h1{animation-delay:.08s}
+.page-hero .lead{animation-delay:.16s}
+.hero-points{animation-delay:.24s}
+.status-strip{animation-delay:.3s}
+/* Panels: hover depth */
+.panel{transition:border-color .2s,box-shadow .35s var(--ux-ease)}
+.panel:hover{border-color:#2a3040;box-shadow:0 1px 2px rgba(0,0,0,.25),0 30px 64px -46px rgba(0,0,0,.78),0 0 0 1px rgba(139,124,255,.08)}
+/* Stat cards: lift + glow + accent sheen */
+.stat{transition:border-color .2s,transform .25s var(--ux-ease),box-shadow .3s}
+.stat::after{content:"";position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .25s ease;background:radial-gradient(150% 95% at 50% 0%,rgba(139,124,255,.14),transparent 72%)}
+.stat:hover::after{opacity:1}
+.stat > *{position:relative;z-index:1}
+.stat:hover{transform:translateY(-2px);border-color:var(--accent-line);box-shadow:0 22px 44px -30px rgba(0,0,0,.85),0 0 0 1px rgba(139,124,255,.14)}
+.stat-value{transition:color .25s}
+.stat:hover .stat-value{color:#d4cdff}
+/* Budget meter: traveling sheen */
+.budget-fill{position:relative;overflow:hidden}
+.budget-fill::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent 25%,rgba(255,255,255,.3) 50%,transparent 75%);animation:uxBudgetSheen 2.8s ease-in-out infinite}
+/* Result: pop in when it appears */
+.result{animation:uxResultIn .32s var(--ux-spring) both}
+/* Buttons & chips: press feedback */
+.btn:active:not(:disabled){transform:translateY(0) scale(.98)}
+.btn-ghost{transition:background .15s,border-color .15s,color .15s,transform .12s var(--ux-ease)}
+.filter-chip{transition:background .18s,border-color .18s,color .18s,transform .12s var(--ux-ease)}
+.filter-chip:active{transform:scale(.96)}
+.key-toggle{transition:background .15s,border-color .15s,color .15s,transform .12s}
+.key-toggle:active{transform:translateY(-50%) scale(.95)}
+/* Tables: accent rail on the hovered row */
+tbody tr{transition:background .15s}
+tbody tr:hover td:first-child{box-shadow:inset 2px 0 0 rgba(139,124,255,.55)}
+@media(max-width:760px){
+  .table-wrap tr{transition:transform .2s var(--ux-ease),box-shadow .25s,border-color .15s}
+  .table-wrap tr:hover{transform:translateY(-1px)}
+}
+/* Live badges: slightly softer pulse rhythm */
+.live-badge{transition:border-color .2s,background .2s,color .2s}
+
+/* ===== Background polish ===== */
+body::before{animation:bgGlow 26s ease-in-out infinite alternate}
+@keyframes bgGlow{from{opacity:.8;transform:scale(1)}to{opacity:1;transform:scale(1.05)}}
+body::after{
+  content:"";position:fixed;inset:-10%;z-index:-1;pointer-events:none;
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.12'/%3E%3C/svg%3E"),
+    radial-gradient(52% 44% at 16% 116%,rgba(139,92,246,.09),transparent 70%),
+    radial-gradient(44% 34% at 106% 62%,rgba(56,189,248,.06),transparent 70%),
+    radial-gradient(120% 120% at 50% 36%,transparent 56%,rgba(4,5,9,.4) 100%);
+  background-size:180px 180px,auto,auto,auto;
+  animation:bgDrift 32s ease-in-out infinite alternate;will-change:transform,opacity;
+}
+@keyframes bgDrift{from{opacity:.82;transform:translate3d(0,0,0) scale(1)}to{opacity:1;transform:translate3d(-1.6%,1%,0) scale(1.03)}}
+
+/* ===== Animated pattern background ===== */
+.bg-aurora{
+  position:fixed;left:50%;top:50%;width:120vmax;height:120vmax;margin:-60vmax 0 0 -60vmax;z-index:-2;pointer-events:none;
+  background:conic-gradient(from 0deg,rgba(109,94,252,.09),rgba(56,189,248,.05) 22%,rgba(217,119,87,.04) 45%,rgba(59,130,246,.05) 68%,rgba(109,94,252,.09));
+  filter:blur(60px);opacity:.55;will-change:transform;
+  animation:bgAuroraSpin 110s linear infinite;
+}
+@keyframes bgAuroraSpin{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@media(max-width:760px){.bg-aurora{display:none}}
+
+/* ===== Dot grid pattern (animated, seamless pan) ===== */
+.bg-dots{
+  position:fixed;inset:-26px;z-index:-1;pointer-events:none;opacity:.45;
+  background-image:radial-gradient(rgba(139,124,255,.11) 1px,transparent 1.5px);
+  background-size:26px 26px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.5) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.5) 100%);
+  animation:dotsPan 70s linear infinite;will-change:transform;
+}
+@keyframes dotsPan{from{transform:translate3d(0,0,0)}to{transform:translate3d(-26px,-26px,0)}}
+@media(max-width:640px){.bg-dots{opacity:.3}}
+
+/* ===== Typography scale ===== */
+:root{
+  --fs-xs:11px;
+  --fs-sm:12.5px;
+  --fs-md:13.5px;
+  --fs-base:14px;
+  --fs-lg:15.5px;
+}
+body{font-size:var(--fs-base);letter-spacing:.002em;text-rendering:optimizeLegibility}
+p,li{font-size:var(--fs-base)}
+small,.help,.budget-note,.stat-sub,.usage-foot{font-size:var(--fs-sm)}
+h1,h2,h3{letter-spacing:-.02em}
+code,pre{font-variant-ligatures:none}
+/* ===== Interactive dot field (Antigravity-style cursor tracking) ===== */
+.bg-dot-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.9}
+/* ===== Mobile header ===== */
+@media(max-width:820px){
+  .topbar-inner{
+    flex-wrap:nowrap;padding:9px 16px;padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right));
+    gap:10px;overflow:visible;
+  }
+  .nav{
+    order:0;flex:0 1 auto;min-width:0;margin-left:auto;gap:1px;
+    flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch;
+    scrollbar-width:none;-ms-overflow-style:none;
+    -webkit-mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+    mask-image:linear-gradient(90deg,#000 0,#000 calc(100% - 22px),transparent 100%);
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:0 0 auto;padding:7px 9px;font-size:12.5px}
+}
+@media(max-width:560px){
+  .topbar-inner{padding-top:8px;padding-bottom:8px;gap:8px}
+  .brand-name{font-size:13.5px}
+  .nav a{padding:6px 8px;font-size:12px}
+}
+/* ===== Motion restraint (calmer ambience) ===== */
+.bg-aurora{opacity:.42;animation-duration:150s}
+body::before{animation-duration:44s}
+body::after{animation-duration:60s}
+.bg-dot-canvas{opacity:.75}
+@keyframes uxIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
 </style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap">
 </head>
 <body>
+<div class="bg-aurora" aria-hidden="true"></div>
+<div class="bg-dots" aria-hidden="true"></div>
+<canvas class="bg-dot-canvas" id="bg-dot-canvas" aria-hidden="true"></canvas>
 <div class="bg-spotlight" id="bg-spotlight" aria-hidden="true"></div>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/" aria-label="LLM Gateway home">
-      <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+      <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='19' height='19' aria-hidden='true' focusable='false'><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
       <span class="brand-name">LLM Gateway</span>
       <span class="tag">Check Key</span>
     </a>
@@ -503,10 +637,10 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     <div class="field">
       <label for="key">Client API key</label>
       <div class="key-field">
-        <input id="key" type="password" placeholder="sk-gw-..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="key-feedback">
+        <input id="key" type="password" placeholder="sk-ozollm-..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="key-feedback">
         <button type="button" class="key-toggle" id="toggle-key" aria-label="Show API key" aria-pressed="false">Show</button>
       </div>
-      <p class="key-feedback" id="key-feedback" data-state="idle" role="status" aria-live="polite">Paste a client API key to check it &mdash; keys start with sk-gw-.</p>
+      <p class="key-feedback" id="key-feedback" data-state="idle" role="status" aria-live="polite">Paste a client API key to check it &mdash; keys start with sk-ozollm-.</p>
     </div>
   </section>
 
@@ -601,7 +735,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
   <div class="footer-inner">
     <div class="footer-top">
       <div class="footer-brand">
-        <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+        <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='19' height='19' aria-hidden='true' focusable='false'><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='#fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
         <strong>LLM Gateway</strong>
       </div>
       <nav class="footer-links" aria-label="Footer">
@@ -702,7 +836,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     else el.removeAttribute('data-state');
   }
   function setIdleFeedback(){
-    setKeyFeedback('idle', 'Paste a client API key to check it — keys start with sk-gw-.');
+    setKeyFeedback('idle', 'Paste a client API key to check it — keys start with sk-ozollm-.');
   }
   function setStrip(text, state){
     var textEl = $('ck-status-text');
@@ -745,11 +879,11 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
   function liveUsageRefresh(){
     clearTimeout(liveUsageTimer);
     if(document.hidden) return;
-    if(!/^sk-gw-[A-Za-z0-9_-]{20,}$/.test(keyValue())) return;
+    if(!/^sk-(?:ozollm|ozo|gw)-[A-Za-z0-9_-]{20,}$/.test(keyValue())) return;
     var wait = Math.max(180, liveUsageMinMs - (Date.now() - lastLiveUsageAt));
     liveUsageTimer = setTimeout(function(){
       if(document.hidden) return;
-      if(!/^sk-gw-[A-Za-z0-9_-]{20,}$/.test(keyValue())) return;
+      if(!/^sk-(?:ozollm|ozo|gw)-[A-Za-z0-9_-]{20,}$/.test(keyValue())) return;
       lastLiveUsageAt = Date.now();
       loadUsage();
     }, wait);
@@ -828,7 +962,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     if(code === 'upstream_read_failed') return 'The gateway lost the upstream provider response (connection dropped or stalled mid-reply). Retry shortly; if it persists, ask the gateway operator.';
     if(code === 'upstream_response_too_large') return 'The upstream provider response was too large for the gateway. Retry with a shorter response or enable streaming.';
     if(s >= 300 && s < 400) return 'The upstream provider returned a redirect, which the gateway does not follow. Ask the gateway operator to set the provider base URL to the final endpoint.';
-    if(code === 'authentication_error') return 'Your API key is missing, wrong, or revoked. Ask the gateway operator for a valid sk-gw-... key.';
+    if(code === 'authentication_error') return 'Your API key is missing, wrong, or revoked. Ask the gateway operator for a valid sk-ozollm-... key.';
     if(code === 'model_not_allowed') return 'Use a model ID from GET /v1/models, or ask the gateway operator which model IDs are allowed.';
     if(code === 'provider_key_not_configured') return 'The gateway operator needs to configure the provider API key in Admin Provider settings or as the PROVIDER_API_KEY Worker secret.';
     if(s === 413 || code === 'payload_too_large') return 'The request is too large. Shorten the conversation or reduce attachments.';
@@ -851,7 +985,7 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
       message = err.message || ''; code = err.code || ''; type = err.type || ''; hint = err.hint || '';
     }
     if(!message) message = fallback || ('Request failed (HTTP ' + status + ')');
-    if(!hint) hint = status ? localHint(status, code, message) : 'Enter a client API key (sk-gw-...) from the gateway operator, then try again.';
+    if(!hint) hint = status ? localHint(status, code, message) : 'Enter a client API key (sk-ozollm-...) from the gateway operator, then try again.';
     return { status: status, message: message, code: code, type: type, hint: hint };
   }
   async function gatewayFetch(path, options, fallback){
@@ -1088,16 +1222,16 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
   function queueUsageCheck(){
     clearTimeout(keyUsageTimer);
     var key = keyValue();
-    var valid = /^sk-gw-[A-Za-z0-9_-]{20,}$/.test(key);
+    var valid = /^sk-(?:ozollm|ozo|gw)-[A-Za-z0-9_-]{20,}$/.test(key);
     var nextAuth = valid ? key : '';
     if(nextAuth !== rtKey){ rtKey = nextAuth; rtSendAuth(); }
     if(key !== usageKey){ usageSeq++; hideUsage(); }
     if(!key){ setIdleFeedback(); return; }
     if(!valid){
-      if(!/^sk-gw-/.test(key) && /^sk-gw-/i.test(key)){
-        setKeyFeedback('warn', 'Client keys start with lowercase sk-gw- — check for autocapitalization.');
-      } else if(!/^sk-gw-/.test(key) && key.length >= 3 && 'sk-gw-'.indexOf(key.toLowerCase()) !== 0){
-        setKeyFeedback('warn', 'That doesn\'t look like a gateway key — client keys start with sk-gw-.');
+      if(!/^sk-(?:ozollm|ozo|gw)-/.test(key) && /^sk-(?:ozollm|ozo|gw)-/i.test(key)){
+        setKeyFeedback('warn', 'Client keys start with lowercase sk-ozollm- — check for autocapitalization.');
+      } else if(!/^sk-(?:ozollm|ozo|gw)-/.test(key) && key.length >= 3 && !/^sk-(?:ozollm|ozo|g|gw)/i.test(key)){
+        setKeyFeedback('warn', 'That doesn\'t look like a gateway key — client keys start with sk-ozollm-.');
       } else {
         setKeyFeedback('idle', 'Keep typing — the key check starts automatically once the key is complete.');
       }
@@ -1192,6 +1326,80 @@ html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', function(){ el.style.opacity = '0'; });
   })();
+})();
+</script>
+<script>
+(function(){
+  'use strict';
+  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+  if(reduce || coarse) return;
+  var canvas = document.getElementById('bg-dot-canvas');
+  if(!canvas || !canvas.getContext) return;
+  var ctx = canvas.getContext('2d');
+  if(!ctx) return;
+  var dpr = Math.min(window.devicePixelRatio || 1, 2);
+  var w = 0, h = 0;
+  var STEP = 26, RADIUS = 170;
+  var mx = -1e4, my = -1e4;
+  var energy = 0, raf = 0, lastMove = 0;
+  var px = -1, py = -1;
+  function resize(){
+    w = window.innerWidth; h = window.innerHeight;
+    canvas.width = Math.round(w * dpr);
+    canvas.height = Math.round(h * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if(energy > 0.02){ lastMove = performance.now(); schedule(); }
+  }
+  function drawDots(){
+    ctx.clearRect(0, 0, w, h);
+    var c = 13;
+    var x0 = c + Math.ceil((mx - RADIUS - c) / STEP) * STEP;
+    var x1 = c + Math.floor((mx + RADIUS - c) / STEP) * STEP;
+    var y0 = c + Math.ceil((my - RADIUS - c) / STEP) * STEP;
+    var y1 = c + Math.floor((my + RADIUS - c) / STEP) * STEP;
+    for(var y = y0; y <= y1; y += STEP){
+      for(var x = x0; x <= x1; x += STEP){
+        var dx = x - mx, dy = y - my;
+        var d = Math.sqrt(dx * dx + dy * dy);
+        if(d > RADIUS) continue;
+        var t = 1 - d / RADIUS;
+        ctx.globalAlpha = Math.pow(t, 1.7) * 0.45 * energy;
+        ctx.beginPath();
+        ctx.arc(x, y, 1.1 + t * 1.3, 0, 6.2832);
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+  function frame(){
+    raf = 0;
+    var idle = (performance.now() - lastMove) > 700;
+    if(!idle){
+      energy += (1 - energy) * 0.2;
+      if(energy > 0.995) energy = 1;
+      if(px !== mx || py !== my || energy < 0.99) drawDots();
+      px = mx; py = my;
+      raf = requestAnimationFrame(frame);
+    } else if(energy > 0.02){
+      energy *= 0.88;
+      drawDots();
+      raf = requestAnimationFrame(frame);
+    } else {
+      energy = 0;
+      ctx.clearRect(0, 0, w, h);
+    }
+  }
+  function schedule(){ if(!raf) raf = requestAnimationFrame(frame); }
+  window.addEventListener('pointermove', function(e){
+    mx = e.clientX; my = e.clientY;
+    lastMove = performance.now();
+    schedule();
+  }, { passive: true });
+  document.documentElement.addEventListener('pointerleave', function(){ lastMove = 0; schedule(); });
+  window.addEventListener('blur', function(){ lastMove = 0; schedule(); });
+  window.addEventListener('resize', resize);
+  resize();
 })();
 </script>
 </body>

@@ -33,6 +33,33 @@ npm run db:migrate:local
 npm run db:migrate:remote
 ```
 
+## Supabase database (optional)
+
+When `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` are configured, the Worker
+stores all gateway state in Supabase Postgres: `api_keys`, `settings`,
+`request_logs`, `gateway_stats`, `daily_stats`, `client_stats`, and
+`api_key_rate_windows`. Cloudflare D1 is then used only as a fallback when the
+Supabase secrets are missing, so the Worker no longer depends on D1's daily
+row-read quota in production.
+
+1. Run `cloudflare-worker-source/supabase/schema.sql` in the Supabase SQL Editor
+   (or apply it with `psql` through the Supabase pooler).
+2. Add the Worker secrets:
+
+```bash
+cd cloudflare-worker-source
+npx wrangler secret put SUPABASE_URL
+npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
+```
+
+3. For local development, add `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY`
+   to `.dev.vars` in `cloudflare-worker-source/`.
+
+Existing D1 data is not copied automatically. It can be exported with
+`wrangler d1 export llm-gateway-db --remote --output backup.sql` and imported
+into the matching Supabase tables if you want to backfill keys, settings, and
+historical logs.
+
 ## Deploy
 
 ```bash
@@ -61,4 +88,4 @@ npx wrangler secret put TOKENROUTER_API_KEY
 ## Notes
 
 - The gateway exposes OpenAI Chat Completions and Anthropic Messages only. It does not implement the Gemini native API (`/v1beta`), `/v1/responses`, or other provider-native routes.
-- Client API keys (`sk-gw-...`) are issued from the admin dashboard. Do not commit real keys; use environment variables or local ignored files.
+- Client API keys (`sk-ozollm-...`) are issued from the admin dashboard. New keys use a short Base58 format (`sk-ozollm-` plus 24 characters, 34 characters total); existing `sk-ozo-` and `sk-gw-` keys remain valid. Do not commit real keys; use environment variables or local ignored files.
