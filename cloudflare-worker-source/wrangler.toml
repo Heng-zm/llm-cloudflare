@@ -1,0 +1,38 @@
+name = "llm-cloudflare-gateway"
+main = "index.js"
+compatibility_date = "2026-12-22"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "llm-gateway-db"
+database_id = "f3fbc483-f842-420d-ab1a-de00dee37cb9"
+migrations_dir = "migrations"
+
+[[durable_objects.bindings]]
+name = "REALTIME"
+class_name = "RealtimeHub"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["RealtimeHub"]
+
+[vars]
+DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214"
+# Optional: restrict /admin and /admin/api/* to exact client IPs (comma-separated).
+# ADMIN_ALLOWED_IPS = "203.0.113.10,198.51.100.25"
+# Optional: override the 1 MB request body limit (max 10 MB).
+# MAX_BODY_BYTES = "1048576"
+# Optional: restrict browser CORS for /v1/* ("*" or comma-separated http(s) origins).
+# CORS_ORIGIN = "*"
+# Optional: per-isolate hot-path cache TTLs in milliseconds (0 disables, max 60000).
+# AUTH_CACHE_TTL_MS = "15000"
+# SETTINGS_CACHE_TTL_MS = "10000"
+# STATUS_CACHE_TTL_MS = "3000"
+
+[triggers]
+crons = ["17 3 * * *"]
+
+[[rules]]
+type = "Text"
+globs = ["**/*.html"]
+fallthrough = true

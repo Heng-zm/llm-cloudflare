@@ -1,0 +1,2300 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Gateway · OpenAI-compatible API &amp; browser Chat Agent</title>
+<meta name="description" content="A secure OpenAI-compatible and Anthropic-compatible LLM gateway on Cloudflare Workers with streaming, per-key limits and budgets, live usage, and a browser Chat Agent with built-in tools.">
+<meta name="theme-color" content="#0b0d12">
+<meta property="og:title" content="LLM Gateway · OpenAI-compatible API &amp; browser Chat Agent">
+<meta property="og:description" content="One secure endpoint for every LLM call. Streaming, /v1/messages, per-key controls, live usage, and a browser Chat Agent with tools on Cloudflare Workers.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/">
+<meta property="og:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LLM Gateway — one secure endpoint for every LLM call">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLM Gateway · OpenAI-compatible API &amp; browser Chat Agent">
+<meta name="twitter:description" content="One secure endpoint for every LLM call. Streaming, /v1/messages, per-key controls, live usage, and a browser Chat Agent with tools on Cloudflare Workers.">
+<meta name="twitter:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0d12;
+  --surface:#12151d;
+  --surface-2:#171b25;
+  --ink:#e9ebf3;
+  --ink-soft:#b6bccb;
+  --muted:#858da3;
+  --line:#232836;
+  --line-soft:#1b202c;
+  --line-strong:#343b4d;
+  --accent:#8b7cff;
+  --accent-dark:#6d5efc;
+  --accent-soft:#1d1b36;
+  --accent-line:#37326b;
+  --accent-ink:#b9afff;
+  --code-bg:#080a10;
+  --code-ink:#e0e5f5;
+  --code-line:#232836;
+  --ok:#34d399;
+  --ok-ink:#6ee7b7;
+  --warn:#fbbf24;
+  --warn-ink:#fcd34d;
+  --bad:#f87171;
+  --bad-ink:#fca5a5;
+  --mono:"JetBrains Mono","Cascadia Code","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Inter","Segoe UI Variable Display","Segoe UI Variable Text","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);position:relative;
+  font:14px/1.65 var(--sans);-webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;overflow-x:clip;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(46% 34% at 88% -6%,rgba(109,94,252,.17),transparent 70%),
+    radial-gradient(34% 28% at 0% 2%,rgba(56,189,248,.06),transparent 70%);
+}
+a{color:var(--accent-ink);text-underline-offset:3px}
+a:hover{color:#fff}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:rgba(139,124,255,.35)}
+.hidden{display:none!important}
+.sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+.container{width:100%;max-width:1180px;margin:0 auto;padding:0 28px}
+.skip-link{
+  position:absolute;left:12px;top:-64px;z-index:100;background:var(--surface);color:var(--ink);
+  border:1px solid var(--accent-line);border-radius:10px;padding:8px 12px;font-weight:600;text-decoration:none;
+  box-shadow:0 10px 24px -12px rgba(0,0,0,.65);transition:top .15s;
+}
+.skip-link:focus{top:10px}
+
+/* ASCII fluid field (fixed background canvas) */
+.ascii-field{
+  position:fixed;inset:0;display:block;width:100%;height:100%;z-index:-2;pointer-events:none;
+  opacity:0;transition:opacity 1.4s ease;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 60%,rgba(0,0,0,.45) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,#000 60%,rgba(0,0,0,.45) 100%);
+}
+.ascii-field.is-ready{opacity:.95}
+
+/* Header */
+.topbar{
+  position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);
+  background:rgba(11,13,18,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
+  transition:box-shadow .3s ease;
+}
+.topbar.is-scrolled{box-shadow:0 16px 38px -26px rgba(0,0,0,.75)}
+.topbar-inner{max-width:1180px;margin:0 auto;padding:13px 28px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--ink);flex:none}
+.brand-icon{
+  width:31px;height:31px;border-radius:9px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(140deg,#8b7cff,#5b46e8);color:#fff;font-size:13.5px;font-weight:700;
+  box-shadow:0 6px 14px -6px rgba(109,94,252,.55),inset 0 1px 0 rgba(255,255,255,.28);
+  transition:transform .35s cubic-bezier(.34,1.56,.64,1);
+}
+.brand:hover .brand-icon{transform:rotate(-7deg) scale(1.06)}
+.brand-name{font-size:15.5px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.tag{
+  font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);
+  background:var(--surface);border:1px solid var(--line);padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.nav{display:flex;align-items:center;gap:2px;margin-left:auto;min-width:0}
+.nav a{
+  position:relative;color:var(--ink-soft);text-decoration:none;font-size:13.5px;font-weight:550;white-space:nowrap;
+  border-radius:8px;padding:8px 12px;transition:background .15s,color .15s;
+}
+.nav a:hover,.nav a:focus-visible{background:var(--surface-2);color:var(--ink)}
+.nav a::after{
+  content:"";position:absolute;left:11px;right:11px;bottom:2px;height:1.5px;border-radius:2px;pointer-events:none;
+  background:linear-gradient(90deg,var(--accent),#38bdf8);transform:scaleX(0);transform-origin:0 50%;
+  transition:transform .25s cubic-bezier(.22,.8,.24,1);
+}
+.nav a:hover::after,.nav a:focus-visible::after{transform:scaleX(1)}
+.nav a.is-active{color:var(--ink);background:var(--surface-2)}
+.nav a.is-active::after{transform:scaleX(1)}
+.scroll-progress{
+  position:absolute;left:0;right:0;bottom:-1px;height:2px;pointer-events:none;opacity:0;transform:scaleX(0);transform-origin:0 50%;
+  background:linear-gradient(90deg,#8b7cff,#38bdf8,#8b7cff);
+  transition:opacity .3s ease;
+}
+.scroll-progress.is-visible{opacity:1}
+
+/* Buttons */
+.btn{
+  position:relative;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-decoration:none;cursor:pointer;
+  font-size:13.5px;font-weight:600;line-height:1.2;border-radius:10px;padding:12px 19px;border:1px solid transparent;
+  overflow:hidden;isolation:isolate;
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s;
+}
+.btn-primary{
+  background:var(--accent);color:#0b0d12;border-color:var(--accent);
+  box-shadow:0 12px 26px -14px rgba(139,124,255,.65),inset 0 1px 0 rgba(255,255,255,.18);
+}
+.btn-primary:hover{background:var(--accent-ink);border-color:var(--accent-ink);color:#0b0d12;transform:translateY(-1px)}
+.btn-secondary{background:var(--surface);color:var(--ink);border-color:var(--line-strong)}
+.btn-secondary:hover{border-color:var(--accent-line);background:var(--surface-2);color:var(--ink);transform:translateY(-1px)}
+.btn-light{background:#fff;color:#0b0d12;border-color:#fff}
+.btn-light:hover{background:#efeaff;color:#0b0d12}
+.btn-outline-light{background:transparent;color:#fff;border-color:rgba(255,255,255,.26)}
+.btn-outline-light:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.5);color:#fff}
+.btn-primary::after,.btn-light::after{
+  content:"";position:absolute;top:-20%;bottom:-20%;left:0;width:38%;pointer-events:none;
+  background:linear-gradient(105deg,transparent,rgba(255,255,255,.42),transparent);
+  transform:translate3d(-180%,0,0) skewX(-18deg);transition:transform .7s cubic-bezier(.22,.8,.24,1);
+}
+.btn-light::after{background:linear-gradient(105deg,transparent,rgba(139,124,255,.3),transparent)}
+.btn-primary:hover::after,.btn-light:hover::after{transform:translate3d(420%,0,0) skewX(-18deg)}
+.btn-light span{display:inline-block;transition:transform .25s cubic-bezier(.22,.8,.24,1)}
+.btn-light:hover span{transform:translateX(3px)}
+.copy-btn{
+  font:inherit;font-size:11.5px;font-weight:600;line-height:1.2;color:var(--ink);background:var(--surface);
+  border:1px solid var(--line-strong);border-radius:8px;padding:8px 13px;cursor:pointer;min-width:88px;text-align:center;
+  transition:background .12s,border-color .12s,color .12s,transform .12s;
+}
+.copy-btn:hover{background:var(--surface-2);border-color:var(--accent-line);color:var(--accent-ink)}
+.copy-btn:active{transform:scale(.96)}
+
+/* Hero */
+.hero{
+  position:relative;isolation:isolate;overflow:hidden;color:var(--ink);padding:86px 0 132px;scroll-margin-top:80px;
+  --px:0;--py:0;
+  background:
+    radial-gradient(58% 72% at 84% 14%,rgba(109,94,252,.2),rgba(109,94,252,0) 64%),
+    radial-gradient(42% 58% at 4% 0%,rgba(56,189,248,.08),rgba(56,189,248,0) 62%),
+    linear-gradient(180deg,rgba(14,17,25,.34) 0%,rgba(11,13,18,.66) 55%,rgba(11,13,18,.94) 100%);
+}
+.hero::after{
+  content:"";position:absolute;z-index:-1;right:-200px;top:-230px;width:720px;height:720px;border-radius:50%;
+  border:1px solid rgba(139,124,255,.16);
+  box-shadow:0 0 0 90px rgba(109,94,252,.04),0 0 0 180px rgba(109,94,252,.028);pointer-events:none;
+  animation:heroRingFloat 14s ease-in-out infinite alternate;
+  transition:translate .35s cubic-bezier(.22,.8,.24,1);translate:calc(var(--px) * 10px) calc(var(--py) * 10px);
+}
+.hero-glow{
+  position:absolute;z-index:-1;left:26%;bottom:-300px;width:760px;height:760px;border-radius:50%;pointer-events:none;
+  background:
+    radial-gradient(circle at 36% 36%,rgba(109,94,252,.28),rgba(109,94,252,0) 58%),
+    radial-gradient(circle at 70% 60%,rgba(56,189,248,.14),rgba(56,189,248,0) 55%);
+  filter:blur(4px);animation:orbFloat 16s ease-in-out infinite alternate;
+  transition:translate .35s cubic-bezier(.22,.8,.24,1);translate:calc(var(--px) * 16px) calc(var(--py) * 16px);
+}
+.hero-grid{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);gap:56px;align-items:center}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:.03em;
+  text-transform:uppercase;color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);
+  border-radius:999px;padding:6px 13px;box-shadow:0 1px 2px rgba(0,0,0,.25);
+  animation:heroIn .7s .05s cubic-bezier(.22,.8,.24,1) both;
+}
+.eyebrow-dot{
+  width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;
+  box-shadow:0 0 0 3px rgba(139,124,255,.22);
+}
+.hero h1{
+  margin:24px 0 0;font-size:clamp(42px,5.1vw,68px);line-height:1.03;letter-spacing:-.045em;font-weight:800;
+  color:var(--ink);max-width:640px;text-wrap:balance;
+  animation:heroIn .75s .13s cubic-bezier(.22,.8,.24,1) both;
+}
+.hero h1 .accent{
+  color:var(--accent-ink);background:linear-gradient(92deg,#a99eff 0%,#c4b5fd 48%,#7db8ff 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.hero-lead{
+  margin:22px 0 0;font-size:17px;line-height:1.65;color:var(--ink-soft);max-width:540px;
+  animation:heroIn .75s .22s cubic-bezier(.22,.8,.24,1) both;
+}
+.hero-cta{display:flex;gap:11px;flex-wrap:wrap;margin-top:30px;animation:heroIn .75s .3s cubic-bezier(.22,.8,.24,1) both}
+.hero-trust{display:flex;gap:8px 20px;flex-wrap:wrap;margin:26px 0 0;padding:0;list-style:none;animation:heroIn .75s .38s cubic-bezier(.22,.8,.24,1) both}
+.trust-item{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;font-weight:600;color:var(--ink-soft);white-space:nowrap}
+.trust-item svg{width:14px;height:14px;color:var(--accent);flex:none}
+.hero-stats{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px 24px;margin:36px 0 0;padding:22px 0 0;
+  border-top:1px solid var(--line);animation:heroIn .75s .46s cubic-bezier(.22,.8,.24,1) both;
+}
+.hero-stat{display:flex;flex-direction:column-reverse;min-width:0}
+.hero-stat strong,.hero-stat dd{display:block;margin:0;font-size:25px;line-height:1.1;font-weight:800;letter-spacing:-.035em;color:var(--ink);font-variant-numeric:tabular-nums}
+.hero-stat span,.hero-stat dt{display:block;margin-top:5px;font-size:11.5px;font-weight:500;color:var(--muted);line-height:1.4}
+
+/* Typewriter headline */
+.typed-wrap{display:inline-grid;vertical-align:baseline;max-width:100%}
+.typed-ghost,.typed-live{grid-area:1/1;min-width:0}
+.typed-ghost{visibility:hidden;pointer-events:none;user-select:none}
+.typed-live{white-space:pre-wrap}
+.caret{
+  display:inline-block;width:.075em;min-width:3px;height:.82em;margin-left:.07em;border-radius:2px;vertical-align:-.04em;
+  background:linear-gradient(180deg,#c4b5fd,#7db8ff);box-shadow:0 0 16px rgba(139,124,255,.65);
+  animation:caretBlink 1.05s steps(1) infinite;
+}
+.caret.is-typing{animation:none;opacity:1}
+
+/* Console */
+.console-stage{position:relative;animation:consoleFloat 9s 1.5s ease-in-out infinite alternate}
+.console{
+  position:relative;background:#0d0f1c;border:1px solid rgba(255,255,255,.09);border-radius:16px;overflow:hidden;
+  box-shadow:0 48px 90px -44px rgba(20,16,60,.6),0 0 0 1px rgba(109,94,252,.14),inset 0 1px 0 rgba(255,255,255,.08);
+  animation:consoleIn .9s .24s cubic-bezier(.22,.8,.24,1) backwards;
+  transform:perspective(1100px) rotateX(var(--tilt-x,0deg)) rotateY(var(--tilt-y,0deg));
+  transition:transform .4s cubic-bezier(.22,.8,.24,1);
+  will-change:transform;
+}
+.console > .console-ring{position:absolute;inset:0;z-index:2;pointer-events:none;border-radius:inherit;padding:1.5px;overflow:hidden;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;
+  mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);mask-composite:exclude;
+}
+.console-ring-spin{position:absolute;inset:-60%;background:conic-gradient(from 0deg,transparent 0turn,rgba(139,124,255,.9) .08turn,rgba(56,189,248,.7) .13turn,transparent .2turn,transparent .8turn);animation:consoleSpin 7s linear infinite;will-change:transform}
+@keyframes consoleSpin{to{transform:rotate(1turn)}}
+
+/* Background: aurora mesh behind the field + dot grid & grain above it */
+.aurora-mesh{position:fixed;inset:-12%;z-index:-3;pointer-events:none;will-change:transform}
+.aurora-mesh::before,.aurora-mesh::after{content:"";position:absolute;border-radius:50%}
+.aurora-mesh::before{width:64vw;height:64vw;left:-12%;top:-24%;background:radial-gradient(circle at 35% 35%,rgba(109,94,252,.13),rgba(109,94,252,.05) 42%,rgba(109,94,252,0) 70%);animation:auroraDriftA 38s ease-in-out infinite alternate}
+.aurora-mesh::after{width:58vw;height:58vw;right:-14%;bottom:-20%;background:radial-gradient(circle at 60% 60%,rgba(56,189,248,.08),rgba(56,189,248,.03) 46%,rgba(56,189,248,0) 72%);animation:auroraDriftB 46s ease-in-out infinite alternate}
+@keyframes auroraDriftA{from{transform:translate3d(-3%,-2%,0) scale(1)}to{transform:translate3d(6%,5%,0) scale(1.14)}}
+@keyframes auroraDriftB{from{transform:translate3d(4%,3%,0) scale(1.1)}to{transform:translate3d(-5%,-4%,0) scale(.95)}}
+.bg-dots{
+  position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:.5;
+  background-image:
+    radial-gradient(rgba(139,124,255,.11) 1px,transparent 1.5px),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='0.16'/%3E%3C/svg%3E");
+  background-size:26px 26px,180px 180px;
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);mask-image:linear-gradient(180deg,#000 0%,#000 52%,transparent 94%);
+}
+.console > *{position:relative;z-index:1}
+.console::after{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .25s ease;
+  background:radial-gradient(300px circle at var(--cx,50%) var(--cy,50%),rgba(139,124,255,.16),rgba(139,124,255,0) 68%);
+}
+.console:hover::after{opacity:1}
+.console-head{display:flex;align-items:center;gap:10px;padding:11px 16px;background:#121528;border-bottom:1px solid var(--code-line)}
+.console-dots{display:flex;gap:6px;flex:none}
+.console-dots span{width:9px;height:9px;border-radius:50%;background:#2d3258}
+.console-dots span:nth-child(1){background:#e0705c;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.console-dots span:nth-child(2){background:#e7b458;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.console-dots span:nth-child(3){background:#4fc47f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.console-title{font-family:var(--mono);font-size:11.5px;color:#a7aecf;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.console-badge{
+  margin-left:auto;flex:none;font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;
+  color:#cfc8ff;background:rgba(109,94,252,.18);border:1px solid rgba(139,125,255,.38);border-radius:999px;padding:3px 9px;white-space:nowrap;
+}
+.console-base{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid #1c2040;background:rgba(255,255,255,.02)}
+.console-base .label{font-size:9.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:#7d83a8;flex:none}
+.console-base code{
+  flex:1 1 auto;font-family:var(--mono);font-size:10.5px;color:#dfe3fb;background:#090b15;border:1px solid #262a4a;
+  border-radius:7px;padding:4px 8px;min-width:0;overflow-wrap:anywhere;
+}
+.console-tabs{display:flex;gap:4px;padding:8px 14px 0;background:rgba(255,255,255,.02);border-bottom:1px solid #1c2040;overflow-x:auto;scrollbar-width:none}
+.console-tabs::-webkit-scrollbar{display:none}
+.console-tab{
+  flex:none;font:inherit;font-size:10px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:#8b91b5;
+  background:transparent;border:1px solid transparent;border-bottom:0;border-radius:8px 8px 0 0;padding:6px 12px;cursor:pointer;
+  transition:color .15s,background .15s;min-height:0;
+}
+.console-tab:hover{color:#d9dcf5;background:rgba(255,255,255,.04)}
+.console-tab[aria-selected="true"]{color:#cfc8ff;background:rgba(139,124,255,.14);border-color:#2b2f55}
+.console-tab:focus-visible{outline-offset:-2px}
+.console-copy{
+  margin-left:auto;flex:none;font:inherit;font-size:11px;font-weight:600;color:#d9dcf5;background:rgba(255,255,255,.06);
+  border:1px solid #2b2f55;border-radius:7px;padding:5px 10px;cursor:pointer;min-width:52px;text-align:center;
+  transition:background .12s,color .12s,border-color .12s,transform .12s;
+}
+.console-copy:hover{background:rgba(255,255,255,.12);border-color:#3c4174;color:#fff}
+.console-copy:active{transform:scale(.96)}
+.console-body{padding:13px 18px 15px;overflow-x:auto}
+.console-pre{margin:0;font-family:var(--mono);font-size:12px;line-height:1.62;color:var(--code-ink);white-space:pre}
+.console-pre code{font:inherit}
+.console-pre.ln{counter-reset:cl;white-space:normal}
+.console-pre.ln .cl{display:block;counter-increment:cl;position:relative;padding-left:34px;min-height:1.62em;white-space:pre}
+.console-pre.ln .cl::before{content:counter(cl);position:absolute;left:0;top:0;width:24px;text-align:right;color:#6a709c;font-size:10.5px;font-variant-numeric:tabular-nums;user-select:none}
+.console-foot{
+  display:flex;align-items:center;gap:7px 10px;flex-wrap:wrap;padding:10px 16px;border-top:1px solid #1c2040;
+  background:#0a0c17;font-family:var(--mono);font-size:11px;color:#8b91b5;
+}
+.resp-dot{width:7px;height:7px;border-radius:50%;background:#34d399;flex:none}
+.console-foot strong{color:#6ee7b7;font-weight:600}
+.console-meta{margin-left:auto;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.console-chip{
+  display:inline-flex;align-items:center;gap:5px;padding:3px 8px;border-radius:999px;white-space:nowrap;
+  border:1px solid rgba(139,124,255,.28);background:rgba(139,124,255,.09);color:#d4d8f2;
+  font-size:10px;font-weight:600;letter-spacing:.02em;line-height:1.3;
+}
+.console-chip svg{width:11px;height:11px;flex:none;color:var(--accent-ink)}
+.tok-cmd{color:#a5b4ff;font-weight:700}
+.tok-prop{color:#b9a8ff}
+.tok-str{color:#7ee0a8}
+.tok-kw{color:#fbbf24}
+.tok-fn{color:#7dd3fc}
+.tok-flag{color:#7dd3fc;font-weight:600}
+.tok-num{color:#fbbf24}
+.tok-com{color:#6f7599}
+
+/* Endpoint bar */
+.endpoint-wrap{padding-top:0;margin-top:-64px;position:relative;z-index:2}
+.endpoint-bar{
+  display:flex;justify-content:space-between;align-items:center;gap:16px 28px;flex-wrap:wrap;
+  background:rgba(18,21,29,.96);border:1px solid var(--line);border-radius:18px;padding:20px 24px;
+  box-shadow:0 26px 54px -32px rgba(0,0,0,.75),0 1px 2px rgba(0,0,0,.35);
+}
+.endpoint-main{min-width:0;flex:1 1 380px}
+.endpoint-label{font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
+.endpoint-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:8px}
+.endpoint-url{
+  font-family:var(--mono);font-size:13.5px;font-weight:600;color:var(--ink);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:8px;padding:7px 11px;overflow-wrap:anywhere;line-height:1.45;
+}
+.endpoint-side{display:flex;flex-direction:column;align-items:flex-end;gap:7px;flex:0 1 380px;min-width:0}
+.endpoint-status{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end}
+.status-pill{
+  display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;border-radius:999px;
+  padding:4px 11px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink-soft);white-space:nowrap;
+}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.status-pill.ok{background:rgba(52,211,153,.1);border-color:rgba(52,211,153,.3);color:var(--ok-ink);--pulse:rgba(52,211,153,.45);--pulse-0:rgba(52,211,153,0)}
+.status-pill.ok .status-dot{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.status-pill.degraded{background:rgba(251,191,36,.1);border-color:rgba(251,191,36,.3);color:var(--warn-ink);--pulse:rgba(251,191,36,.45);--pulse-0:rgba(251,191,36,0)}
+.status-pill.degraded .status-dot{background:var(--warn);box-shadow:0 0 0 3px rgba(251,191,36,.18)}
+/* Pulsing rings live on pseudo-elements so only the compositor animates them (no per-frame box-shadow repaint). */
+.eyebrow-dot,.resp-dot,.status-dot{position:relative}
+.eyebrow-dot::after,.resp-dot::after,.status-dot::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;opacity:0;will-change:transform,opacity}
+.eyebrow-dot::after{box-shadow:0 0 0 3px rgba(139,124,255,.4);animation:ringPulse 2.4s ease-out infinite}
+.resp-dot::after{box-shadow:0 0 0 3px rgba(52,211,153,.28);animation:ringPulse 2.8s ease-out infinite}
+.status-pill.ok .status-dot::after{box-shadow:0 0 0 3px rgba(52,211,153,.35);animation:ringPulse 2.2s ease-out infinite}
+.status-pill.degraded .status-dot::after{box-shadow:0 0 0 3px rgba(251,191,36,.38);animation:ringPulse 2.2s ease-out infinite}
+.status-pill.unknown{background:var(--surface-2);border-color:var(--line);color:var(--ink-soft)}
+.endpoint-index{font-size:12.5px;font-weight:600;color:var(--accent-ink);text-decoration:none}
+.endpoint-index:hover{color:#fff;text-decoration:underline}
+.status-hint{font-size:12px;line-height:1.5;color:var(--muted);text-align:right;overflow-wrap:anywhere}
+
+/* Sections */
+.section{padding:90px 0;scroll-margin-top:90px;background:rgba(11,13,18,.7)}
+.section-head{max-width:740px;margin-bottom:42px}
+.kicker{
+  display:flex;align-items:center;gap:9px;margin-bottom:14px;font-family:var(--mono);font-size:11px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;color:var(--accent-ink);
+}
+.kicker::before{content:"";width:18px;height:2px;border-radius:2px;background:var(--accent);flex:none}
+.kicker.light{color:#c3bbff}
+.kicker.light::before{background:#8b7dff}
+.section-head h2,.cta-band h2{margin:0;font-size:clamp(30px,3.6vw,44px);line-height:1.08;letter-spacing:-.04em;font-weight:800;color:var(--ink);text-wrap:balance}
+.section-head p{margin:16px 0 0;font-size:15.5px;line-height:1.7;color:var(--ink-soft);max-width:640px}
+p code,li code,.feature-card code,.api-desc code,.api-foot code,.faq-body code,.quick-note code{
+  font-family:var(--mono);font-size:.88em;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+  padding:1px 5px;color:var(--accent-ink);overflow-wrap:anywhere;
+}
+
+/* Supported clients — auto-sliding logo marquee */
+.clients-wrap{position:relative;padding:16px 0 2px;overflow:hidden}
+.clients-wrap::before{
+  content:"";position:absolute;inset:8px 0 -4px;pointer-events:none;
+  background:radial-gradient(52% 120% at 50% 50%,rgba(109,94,252,.13),rgba(56,189,248,.04) 48%,transparent 74%);
+  filter:blur(8px);
+}
+.clients-marquee{
+  position:relative;overflow:hidden;padding:6px 0;
+  -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
+  mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%);
+}
+.clients-track{display:flex;width:max-content;animation:clientsSlide 42s linear infinite;will-change:transform}
+.clients-marquee:focus-within .clients-track{animation-play-state:paused}
+.clients-row{display:flex;flex:none;align-items:center;gap:10px;margin:0;padding:0 10px 0 0;list-style:none}
+.client-chip{
+  position:relative;display:flex;flex:none;align-items:center;justify-content:center;height:54px;padding:0 15px;
+  background:linear-gradient(180deg,rgba(30,35,50,.96),rgba(18,21,31,.96));
+  border:1px solid rgba(139,124,255,.22);border-radius:15px;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.055),0 12px 26px -20px rgba(0,0,0,.95);
+  transition:border-color .22s ease,background .22s ease,transform .22s ease,box-shadow .22s ease;
+}
+.client-chip::after{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;
+  background:radial-gradient(120% 90% at 50% 0%,rgba(139,124,255,.14),transparent 62%);
+  opacity:0;transition:opacity .22s ease;
+}
+.client-chip:hover{
+  border-color:var(--accent-line);transform:translateY(-2px);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.08),0 16px 30px -18px rgba(109,94,252,.65);
+}
+.client-chip:hover::after{opacity:1}
+.client-chip img{
+  position:relative;z-index:1;display:block;height:26px;width:auto;max-width:140px;
+  filter:saturate(.94);transition:filter .22s ease,transform .22s ease;
+}
+.client-chip:hover img{filter:saturate(1.12) brightness(1.05);transform:scale(1.04)}
+@keyframes clientsSlide{from{transform:translate3d(0,0,0)}to{transform:translate3d(-50%,0,0)}}
+
+/* Features */
+.feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.feature-card{
+  position:relative;overflow:hidden;background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:26px 26px 28px;min-width:0;box-shadow:0 1px 2px rgba(0,0,0,.25);
+  transition:transform .3s cubic-bezier(.22,.8,.24,1),border-color .18s,box-shadow .18s;
+}
+.feature-card::before{
+  content:"";position:absolute;inset:0;border-radius:inherit;pointer-events:none;opacity:0;transition:opacity .28s ease;
+  background:radial-gradient(260px circle at var(--mx,50%) var(--my,50%),rgba(139,124,255,.17),transparent 68%);
+}
+.feature-card:hover::before{opacity:1}
+.feature-card > *{position:relative;z-index:1}
+.feature-card:hover{transform:translateY(-3px);border-color:var(--accent-line);box-shadow:0 26px 46px -32px rgba(0,0,0,.8)}
+.feature-icon{
+  width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;
+  background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-ink);
+  transition:transform .4s cubic-bezier(.34,1.56,.64,1),background .25s,border-color .25s,color .25s;
+}
+.feature-icon svg{width:20px;height:20px}
+.feature-card:hover .feature-icon{transform:translateY(-3px) rotate(-6deg) scale(1.07)}
+.feature-card h3{margin:18px 0 8px;font-size:16px;line-height:1.35;font-weight:700;color:var(--ink);letter-spacing:-.02em}
+.feature-card p{margin:0;font-size:13.5px;line-height:1.68;color:var(--ink-soft)}
+
+/* Endpoints */
+.api-panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;overflow:hidden;
+  box-shadow:0 1px 2px rgba(0,0,0,.25),0 24px 50px -42px rgba(0,0,0,.65);
+}
+.api-row{
+  display:grid;grid-template-columns:62px minmax(180px,1.05fr) 88px minmax(220px,1.5fr) 20px;align-items:center;gap:14px;
+  padding:16px 24px;border-bottom:1px solid var(--line-soft);text-decoration:none;color:inherit;
+  transition:background .15s,box-shadow .15s;
+}
+.api-row:last-child{border-bottom:0}
+.api-row:hover{background:rgba(139,124,255,.04);box-shadow:inset 2px 0 0 var(--accent)}
+.method{
+  display:inline-block;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.03em;
+  border:1px solid var(--line);border-radius:7px;padding:2px 7px;background:var(--surface-2);color:var(--ink-soft);
+  min-width:50px;text-align:center;line-height:1.55;white-space:nowrap;
+  transition:transform .18s cubic-bezier(.34,1.56,.64,1);
+}
+.method.get{background:rgba(52,211,153,.1);color:var(--ok-ink);border-color:rgba(52,211,153,.3)}
+.method.post{background:var(--accent);color:#0b0d12;border-color:var(--accent)}
+.api-row:hover .method{transform:translateY(-1px)}
+.api-path{font-family:var(--mono);font-size:13px;font-weight:600;color:var(--ink);overflow-wrap:anywhere}
+.access{
+  justify-self:start;font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;
+  border-radius:7px;padding:3px 8px;border:1px solid var(--line);color:var(--muted);background:var(--surface-2);white-space:nowrap;
+}
+.access.bearer{color:var(--accent-ink);border-color:var(--accent-line);background:var(--accent-soft)}
+.api-desc{font-size:13.5px;line-height:1.55;color:var(--ink-soft)}
+.api-arrow{justify-self:end;color:var(--muted);font-size:15px;line-height:1;transition:transform .12s,color .12s}
+.api-row:hover .api-arrow{color:var(--accent);transform:translateX(3px)}
+.api-foot{display:flex;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;margin-top:16px;font-size:12.5px;color:var(--muted)}
+.api-foot a{color:var(--accent-ink);font-weight:600;text-decoration:none}
+.api-foot a:hover{color:#fff;text-decoration:underline}
+
+/* Quick start */
+.quick-grid{display:grid;grid-template-columns:minmax(0,.84fr) minmax(0,1.16fr);gap:44px;align-items:start}
+.steps{list-style:none;margin:0 0 22px;padding:0;display:flex;flex-direction:column;gap:22px}
+.steps li{display:flex;gap:14px;align-items:flex-start}
+.step-num{
+  width:28px;height:28px;border-radius:999px;background:var(--accent-soft);color:var(--accent-ink);font-size:12px;font-weight:700;
+  display:grid;place-items:center;flex:none;margin-top:1px;border:1px solid var(--accent-line);
+  transition:transform .3s cubic-bezier(.34,1.56,.64,1),background .25s,color .25s,border-color .25s;
+}
+.steps li:hover .step-num{transform:scale(1.08);background:var(--accent);border-color:var(--accent);color:#0b0d12}
+.step-body h3{margin:0 0 4px;font-size:15px;font-weight:700;color:var(--ink);letter-spacing:-.015em}
+.step-body p{margin:0;font-size:13.5px;line-height:1.68;color:var(--ink-soft)}
+.quick-note{
+  font-size:13.5px;line-height:1.65;color:var(--ink-soft);background:var(--surface);
+  border:1px solid var(--line);border-left:3px solid var(--accent);border-radius:0 12px 12px 0;padding:14px 16px;
+}
+.quick-note strong{color:var(--ink)}
+.quick-links{display:flex;gap:10px 20px;flex-wrap:wrap;margin-top:20px;font-size:13px;font-weight:600}
+.quick-links a{text-decoration:none;color:var(--accent-ink)}
+.quick-links a:hover{color:#fff;text-decoration:underline}
+.code-window{
+  background:var(--code-bg);border:1px solid rgba(255,255,255,.08);border-radius:18px;overflow:hidden;min-width:0;
+  box-shadow:0 34px 64px -38px rgba(13,15,40,.6),inset 0 1px 0 rgba(255,255,255,.06);
+}
+.code-bar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 14px;background:#121528;border-bottom:1px solid var(--code-line)}
+.tabs{display:flex;gap:2px;min-width:0;overflow-x:auto}
+.tab{
+  font:inherit;font-family:var(--mono);font-size:12px;font-weight:600;color:#999fc2;background:transparent;
+  border:0;border-bottom:2px solid transparent;padding:13px 12px 12px;cursor:pointer;white-space:nowrap;
+  transition:color .12s,background .12s,border-color .12s;
+}
+.tab:hover{color:#e3e6f6;background:rgba(255,255,255,.04)}
+.tab[aria-selected="true"]{color:#fff;border-bottom-color:#8b7dff;background:rgba(124,109,255,.1)}
+.code-copy{
+  flex:none;font:inherit;font-size:11px;font-weight:600;color:#d9dcf5;background:rgba(255,255,255,.06);
+  border:1px solid #2b2f55;border-radius:7px;padding:5px 11px;cursor:pointer;min-width:66px;text-align:center;
+  transition:background .12s,color .12s,border-color .12s,transform .12s;
+}
+.code-copy:hover{background:rgba(255,255,255,.12);border-color:#3c4174;color:#fff}
+.code-copy:active{transform:scale(.96)}
+.tab-panel{margin:0}
+.tab-panel pre{
+  margin:0;padding:22px 24px 24px;overflow-x:auto;font-family:var(--mono);font-size:12.5px;line-height:1.75;
+  color:var(--code-ink);min-height:330px;
+}
+.tab-panel code{font:inherit}
+
+/* FAQ */
+.faq-list{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:start}
+.faq-item{border:1px solid var(--line);border-radius:14px;background:var(--surface);overflow:hidden;transition:border-color .15s,box-shadow .15s}
+.faq-item[open]{border-color:var(--accent-line);box-shadow:0 16px 34px -28px rgba(0,0,0,.7)}
+.faq-item[open] .faq-body{animation:faqIn .3s ease both}
+.faq-item summary{
+  list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:12px;
+  padding:16px 18px;font-size:14px;font-weight:600;color:var(--ink);line-height:1.5;
+}
+.faq-item summary::-webkit-details-marker{display:none}
+.faq-icon{position:relative;width:16px;height:16px;flex:none;color:var(--accent-ink);transition:transform .3s cubic-bezier(.22,.8,.24,1)}
+.faq-icon::before,.faq-icon::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;border-radius:2px;background:currentColor;transform:translate(-50%,-50%);transition:transform .3s cubic-bezier(.22,.8,.24,1),opacity .2s ease}
+.faq-icon::after{transform:translate(-50%,-50%) rotate(90deg)}
+.faq-item[open] .faq-icon{transform:rotate(180deg)}
+.faq-item[open] .faq-icon::after{transform:translate(-50%,-50%) rotate(0deg);opacity:0}
+.faq-item summary:hover{background:rgba(139,124,255,.04)}
+.faq-body{padding:0 18px 17px;font-size:13.5px;line-height:1.7;color:var(--ink-soft);overflow-wrap:anywhere}
+.faq-body p{margin:0}
+.faq-body p + p{margin-top:8px}
+
+/* CTA */
+.cta-section{padding:8px 0 90px}
+.cta-band{
+  position:relative;isolation:isolate;overflow:hidden;border:1px solid var(--line);border-radius:24px;background:#0c0c12;color:#fff;
+  padding:56px;display:flex;justify-content:space-between;align-items:center;gap:30px;flex-wrap:wrap;
+  box-shadow:0 34px 70px -42px rgba(13,10,40,.7);
+}
+.cta-band::after{
+  content:"";position:absolute;inset:-35%;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(38% 42% at 78% 18%,rgba(109,94,252,.42),rgba(109,94,252,0) 64%),
+    radial-gradient(30% 38% at 22% 82%,rgba(95,141,255,.22),rgba(95,141,255,0) 62%);
+  animation:ctaAura 16s ease-in-out infinite alternate;
+}
+.cta-band::before{
+  content:"";position:absolute;inset:-40px;z-index:-2;pointer-events:none;
+  background-image:linear-gradient(rgba(255,255,255,.055) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.055) 1px,transparent 1px);
+  background-size:40px 40px;
+  -webkit-mask-image:radial-gradient(ellipse at 20% 20%,#000,transparent 76%);
+  mask-image:radial-gradient(ellipse at 20% 20%,#000,transparent 76%);
+  animation:ctaGridDrift 22s linear infinite;
+}
+.cta-copy{min-width:0;flex:1 1 460px}
+.cta-band h2{color:#fff;margin-top:0;max-width:560px}
+.cta-band p{margin:14px 0 0;color:#b6bccb;font-size:15px;line-height:1.68;max-width:560px}
+.cta-actions{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+
+/* Footer */
+.site-footer{border-top:1px solid var(--line);background:var(--surface);padding:34px 0 28px;color:var(--muted);font-size:12px}
+.footer-top{display:flex;justify-content:space-between;align-items:center;gap:16px 20px;flex-wrap:wrap}
+.footer-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.footer-brand .brand-icon{width:27px;height:27px;border-radius:8px;font-size:11.5px;box-shadow:none}
+.footer-brand strong{color:var(--ink);font-size:14px;font-weight:700;letter-spacing:-.01em}
+.footer-links{display:flex;gap:10px 20px;flex-wrap:wrap}
+.footer-links a{color:var(--ink-soft);text-decoration:none;font-weight:550;font-size:12.5px}
+.footer-links a:hover{color:var(--accent-ink)}
+.footer-bottom{
+  display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin-top:22px;padding-top:18px;
+  border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--muted);
+}
+
+/* Toast + cursor spotlight */
+.toast{
+  position:fixed;left:50%;bottom:24px;z-index:100;transform:translate(-50%,8px);
+  background:var(--ink);color:#0b0d12;font-size:12.5px;font-weight:600;padding:10px 16px;border-radius:10px;
+  box-shadow:0 16px 34px -14px rgba(0,0,0,.7);opacity:0;pointer-events:none;
+  transition:opacity .16s,transform .16s;max-width:calc(100vw - 32px);text-align:center;
+}
+.toast.show{opacity:1;transform:translate(-50%,0)}
+.cursor-glow{
+  position:fixed;left:0;top:0;width:560px;height:560px;margin:-280px 0 0 -280px;border-radius:50%;pointer-events:none;z-index:45;
+  opacity:0;will-change:transform;transition:opacity .35s ease;
+  background:radial-gradient(circle,rgba(139,124,255,.16) 0%,rgba(56,189,248,.08) 38%,rgba(56,189,248,0) 68%);mix-blend-mode:screen;
+}
+.cursor-glow.is-active{opacity:1}
+
+/* Scroll reveal (only active when JS adds data-reveal) */
+html.js [data-reveal]{opacity:0;transform:translate3d(0,24px,0);transition:opacity .7s cubic-bezier(.22,.8,.24,1),transform .7s cubic-bezier(.22,.8,.24,1);transition-delay:var(--reveal-delay,0ms)}
+html.js [data-reveal="right"]{transform:translate3d(26px,0,0)}
+html.js [data-reveal].is-revealed{opacity:1;transform:none}
+
+/* Keyframes */
+@keyframes heroIn{from{opacity:0;transform:translate3d(0,20px,0)}to{opacity:1;transform:none}}
+@keyframes heroRingFloat{from{transform:translate3d(0,0,0) scale(1)}to{transform:translate3d(-20px,24px,0) scale(1.04)}}
+@keyframes orbFloat{from{transform:translate3d(-8%,8%,0) scale(1)}to{transform:translate3d(12%,-12%,0) scale(1.14)}}
+@keyframes consoleIn{from{opacity:0;transform:translate3d(0,32px,0) scale(.97)}to{opacity:1;transform:none}}
+@keyframes consoleFloat{from{transform:translate3d(0,0,0)}to{transform:translate3d(0,-9px,0)}}
+@keyframes ringPulse{0%{transform:scale(.55);opacity:.8}70%,100%{transform:scale(1.9);opacity:0}}
+@keyframes caretBlink{0%,45%{opacity:1}50%,96%{opacity:0}100%{opacity:1}}
+@keyframes ctaAura{from{transform:translate3d(-4%,-2%,0) scale(1)}to{transform:translate3d(4%,2%,0) scale(1.08)}}
+@keyframes ctaGridDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-40px,-40px,0)}}
+@keyframes faqIn{from{opacity:0;transform:translate3d(0,-5px,0)}to{opacity:1;transform:none}}
+
+/* Responsive */
+@media(max-width:1120px){
+  .topbar-inner{flex-wrap:wrap;padding:10px 22px 7px;gap:3px 10px}
+  /* One scrollable row of links instead of wrapping into several lines. */
+  .nav{
+    order:3;flex:1 0 100%;margin:0 -22px;padding:0 22px;
+    flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;gap:2px;
+    scrollbar-width:none;-ms-overflow-style:none;-webkit-overflow-scrolling:touch;
+    overscroll-behavior-x:contain;
+    -webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 20px),transparent 100%);
+    mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 20px),transparent 100%);
+  }
+  .nav::-webkit-scrollbar{display:none}
+  .nav a{flex:none;padding:7px 10px;font-size:12.5px}
+  .nav a::after{left:10px;right:10px}
+  .section,.hero{scroll-margin-top:100px}
+}
+@media(max-width:980px){
+  .hero-grid{grid-template-columns:minmax(0,1fr);gap:46px}
+  .hero{padding:58px 0 124px}
+  .hero h1{max-width:760px}
+  .hero-lead{max-width:620px}
+  .console{max-width:720px}
+  .feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .quick-grid{grid-template-columns:minmax(0,1fr);gap:32px}
+  .tab-panel pre{min-height:0}
+}
+@media(max-width:820px){
+  .brand-icon{width:30px;height:30px;border-radius:8px;font-size:13px}
+  .section{padding:64px 0;scroll-margin-top:100px}
+  .hero{scroll-margin-top:100px;padding:46px 0 112px}
+  .endpoint-side{align-items:flex-start;flex-basis:100%}
+  .endpoint-status{justify-content:flex-start}
+  .status-hint{text-align:left}
+  .api-row{grid-template-columns:56px minmax(0,1fr) auto;gap:6px 10px;padding:15px 18px}
+  .api-row .method{grid-column:1;grid-row:1}
+  .api-path{grid-column:2;grid-row:1}
+  .access{grid-column:3;grid-row:1;justify-self:end}
+  .api-desc{grid-column:2 / 4;grid-row:2}
+  .api-arrow{display:none}
+}
+@media(max-width:760px){
+  .container{padding:0 20px}
+  .topbar{background:#0b0d12;backdrop-filter:none;-webkit-backdrop-filter:none}
+  .topbar-inner{padding:10px 20px 7px}
+  .nav{margin:0 -20px;padding:0 20px}
+  html.js [data-reveal="right"]{transform:translate3d(0,24px,0)}
+  .hero h1{font-size:clamp(36px,9.2vw,52px)}
+  .hero-lead{font-size:15.5px}
+  .endpoint-wrap{margin-top:-46px}
+  .endpoint-bar{padding:18px}
+  .feature-grid{grid-template-columns:minmax(0,1fr)}
+  .faq-list{grid-template-columns:minmax(0,1fr)}
+  .cta-band{padding:36px 28px}
+  .cta-actions{width:100%}
+  .cta-actions .btn{flex:1 1 100%}
+  .site-footer{padding:26px 0 22px}
+}
+@media(max-width:640px){
+  .ascii-field.is-ready{opacity:.82}
+  .hero{
+    background:
+      radial-gradient(58% 72% at 84% 14%,rgba(109,94,252,.2),rgba(109,94,252,0) 64%),
+      radial-gradient(42% 58% at 4% 0%,rgba(56,189,248,.08),rgba(56,189,248,0) 62%),
+      linear-gradient(180deg,rgba(14,17,25,.5) 0%,rgba(11,13,18,.76) 46%,rgba(11,13,18,.95) 100%);
+  }
+}
+@media(max-width:560px){
+  .brand-name{font-size:14px}
+  .clients-row{gap:8px;padding-right:8px}
+  .client-chip{height:48px;padding:0 10px;border-radius:12px}
+  .client-chip img{height:23px}
+  .clients-track{animation-duration:36s}
+  .topbar .tag{display:none}
+  .hero{padding:34px 0 96px}
+  .hero h1{font-size:clamp(34px,10vw,42px)}
+  .hero-cta{flex-direction:column;align-items:stretch}
+  .hero-cta .btn{width:100%}
+  .hero-trust{gap:8px 14px}
+  .hero-stats{gap:18px 28px;margin-top:30px;padding-top:18px}
+  .hero-stat strong{font-size:21px}
+  .console-head{padding:10px 12px}
+  .console-badge{display:none}
+  .console-base{padding:10px 12px;flex-wrap:wrap}
+  .console-base code{font-size:11px}
+  .console-body{padding:13px 14px 14px}
+  .console-pre{font-size:11px;white-space:pre-wrap;overflow-wrap:anywhere}
+  .console-pre.ln .cl{white-space:pre-wrap}
+  .endpoint-bar{padding:16px 15px}
+  .endpoint-url{font-size:12.5px}
+  .section-head h2,.cta-band h2{font-size:28px}
+  .tab-panel pre{font-size:11.5px;white-space:pre-wrap;overflow-wrap:anywhere;padding:16px 14px 18px}
+  .api-row{padding:13px 14px}
+  .api-path{font-size:12px}
+  .api-foot{font-size:11.5px}
+  .cta-band{padding:30px 20px}
+  .footer-bottom{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+  .clients-track{width:auto;animation:none!important;transform:none!important}
+  .clients-marquee{overflow-x:auto;-webkit-mask-image:none;mask-image:none}
+  .clients-row[aria-hidden="true"]{display:none}
+  html.js [data-reveal],html.js [data-reveal="right"]{opacity:1!important;transform:none!important;transition:none!important}
+  .caret{display:none}
+  .scroll-progress{animation:none!important}
+  .cursor-glow{display:none}
+  .hero::after,.hero-glow{translate:none}
+}
+/* UI polish pass */
+html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#232836;border-radius:999px;border:3px solid #0b0d12}
+::-webkit-scrollbar-thumb:hover{background:#2e3547}
+::-webkit-scrollbar-corner{background:transparent}
+::selection{background:rgba(139,124,255,.4);color:#f4f1ff}
+.section-head h2{background:linear-gradient(115deg,#f6f4ff 25%,#c9bfff 62%,#8fd8f6);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:transparent}
+.feature-card::before{background:radial-gradient(300px circle at var(--mx,50%) var(--my,50%),rgba(139,124,255,.22),transparent 70%)}
+.feature-card::after{content:"";position:absolute;left:16px;right:16px;top:0;height:1px;border-radius:999px;opacity:0;transition:opacity .3s ease;background:linear-gradient(90deg,transparent 8%,rgba(139,124,255,.9),rgba(56,189,248,.5),transparent 92%)}
+.feature-card:hover::after{opacity:1}
+.feature-card:hover .feature-icon{background:var(--accent);border-color:var(--accent);color:#0b0d12;box-shadow:0 12px 26px -12px rgba(139,124,255,.65)}
+.cta-band{box-shadow:0 40px 90px -50px rgba(109,94,252,.55),0 1px 0 rgba(255,255,255,.05) inset}
+.client-chip:hover{border-color:color-mix(in srgb,var(--ca,#8b7cff) 62%,rgba(139,124,255,.25))}
+.client-chip:hover::after{background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--ca,#8b7cff) 24%,transparent),transparent 64%)}
+.client-chip:hover img{filter:saturate(1.15) brightness(1.08) drop-shadow(0 4px 12px color-mix(in srgb,var(--ca,#8b7cff) 45%,transparent))}
+</style>
+<script>if('IntersectionObserver' in window && !(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches)){document.documentElement.classList.add('js');}</script>
+</head>
+<body>
+<div class="aurora-mesh" aria-hidden="true"></div>
+<canvas class="ascii-field" id="ascii-field" aria-hidden="true"></canvas>
+<div class="bg-dots" aria-hidden="true"></div>
+<a class="skip-link" href="#main">Skip to content</a>
+
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="LLM Gateway home">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+      <span class="brand-name">LLM Gateway</span>
+      <span class="tag">Gateway</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="#features">Features</a>
+      <a href="#endpoints">Endpoints</a>
+      <a href="#quickstart">Quick start</a>
+      <a href="#faq">FAQ</a>
+      <a href="/chat">Chat Agent</a>
+      <a href="/docs">Docs</a>
+      <a href="/checkkey">Check key</a>
+    </nav>
+  </div>
+  <span class="scroll-progress" id="scroll-progress" aria-hidden="true"></span>
+</header>
+
+<main id="main">
+  <section class="hero" aria-labelledby="hero-title">
+    <span class="hero-glow" aria-hidden="true"></span>
+    <div class="container hero-grid">
+      <div class="hero-copy">
+        <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>OpenAI-compatible API &middot; Cloudflare Worker</div>
+        <h1 id="hero-title">
+          <span class="sr-only">One secure endpoint for every LLM call.</span>
+          <span aria-hidden="true">One secure endpoint for <span class="typed-wrap"><span class="typed-ghost">every AI request.</span><span class="typed-live"><span class="accent" id="typed-text">every LLM call.</span><span class="caret" aria-hidden="true"></span></span></span></span>
+        </h1>
+        <p class="hero-lead">Route OpenAI-compatible chat completions and Anthropic-compatible Claude Code traffic through one edge gateway &mdash; streaming, per-key rate limits and budgets, private usage visibility, and a browser Chat Agent with built-in tools.</p>
+        <div class="hero-cta">
+          <a class="btn btn-primary" href="/chat">Open Chat Agent</a>
+          <a class="btn btn-secondary" href="/docs">Read the docs</a>
+          <a class="btn btn-secondary" href="/checkkey">Check a key</a>
+        </div>
+        <ul class="hero-trust" aria-label="Gateway capabilities">
+          <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>OpenAI &amp; Anthropic compatible</li>
+          <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>SSE streaming</li>
+          <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Per-key budgets</li>
+          <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Chat Agent with tools</li>
+          <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Live usage &amp; key check</li>
+          <li class="trust-item"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>No prompt storage</li>
+        </ul>
+        <dl class="hero-stats" aria-label="Gateway at a glance">
+          <div class="hero-stat"><dt>Base URL</dt><dd>1</dd></div>
+          <div class="hero-stat"><dt>SSE streaming</dt><dd>Live</dd></div>
+          <div class="hero-stat"><dt>Chat Agent tools</dt><dd>7</dd></div>
+          <div class="hero-stat"><dt>Prompts stored</dt><dd>0</dd></div>
+        </dl>
+      </div>
+
+      <div class="console-stage">
+        <div class="console" role="group" aria-label="Example chat completion request">
+          <span class="console-ring" aria-hidden="true"><span class="console-ring-spin"></span></span>
+        <div class="console-head">
+          <div class="console-dots" aria-hidden="true"><span></span><span></span><span></span></div>
+          <div class="console-title">POST /v1/chat/completions</div>
+          <span class="console-badge">OpenAI-compatible</span>
+        </div>
+        <div class="console-base">
+          <span class="label">Base URL</span>
+          <code id="hero-endpoint">https://YOUR-WORKER.workers.dev/v1</code>
+          <button type="button" class="console-copy" data-copy="base-url" aria-label="Copy gateway base URL">Copy</button>
+        </div>
+        <div class="console-tabs" role="tablist" aria-label="Request example language">
+          <button type="button" class="console-tab" role="tab" aria-selected="true" aria-controls="ctab-http" id="ctab-http-btn">HTTP</button>
+          <button type="button" class="console-tab" role="tab" aria-selected="false" aria-controls="ctab-curl" tabindex="-1">cURL</button>
+          <button type="button" class="console-tab" role="tab" aria-selected="false" aria-controls="ctab-js" tabindex="-1">JavaScript</button>
+          <button type="button" class="console-tab" role="tab" aria-selected="false" aria-controls="ctab-py" tabindex="-1">Python</button>
+        </div>
+        <div class="console-body">
+<div id="ctab-http" role="tabpanel" aria-labelledby="ctab-http-btn"><pre class="console-pre ln"><code><span class="cl"><span class="tok-cmd">POST</span> /v1/chat/completions HTTP/1.1</span>
+<span class="cl"><span class="tok-prop">Host:</span> <span id="hero-host">YOUR-WORKER.workers.dev</span></span>
+<span class="cl"><span class="tok-prop">Authorization:</span> Bearer sk-gw-YOUR_KEY</span>
+<span class="cl"><span class="tok-prop">Content-Type:</span> application/json</span>
+<span class="cl">&#8203;</span>
+<span class="cl">{</span>
+<span class="cl">  <span class="tok-prop">"model"</span>: <span class="tok-str">"deepseek/deepseek-v4.1-flash-1214-free"</span>,</span>
+<span class="cl">  <span class="tok-prop">"stream"</span>: <span class="tok-kw">true</span>,</span>
+<span class="cl">  <span class="tok-prop">"messages"</span>: [</span>
+<span class="cl">    { <span class="tok-prop">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-prop">"content"</span>: <span class="tok-str">"Hello"</span> }</span>
+<span class="cl">  ]</span>
+<span class="cl">}</span></code></pre></div>
+<div id="ctab-curl" role="tabpanel" class="hidden" aria-labelledby="ctab-curl-btn"><pre class="console-pre"><code><span class="tok-cmd">curl</span> <span class="tok-flag">-X</span> POST <span class="api-origin">https://YOUR-WORKER.workers.dev</span>/v1/chat/completions \
+  <span class="tok-flag">-H</span> <span class="tok-str">'Authorization: Bearer sk-gw-YOUR_KEY'</span> \
+  <span class="tok-flag">-H</span> <span class="tok-str">'Content-Type: application/json'</span> \
+  <span class="tok-flag">-d</span> <span class="tok-str">'{"model":"deepseek/deepseek-v4.1-flash-1214-free","stream":true,"messages":[{"role":"user","content":"Hello"}]}'</span></code></pre></div>
+<div id="ctab-js" role="tabpanel" class="hidden" aria-labelledby="ctab-js-btn"><pre class="console-pre"><code><span class="tok-kw">const</span> res = <span class="tok-kw">await</span> <span class="tok-fn">fetch</span>(<span class="tok-str">"<span class="api-origin">https://YOUR-WORKER.workers.dev</span>/v1/chat/completions"</span>, {
+  method: <span class="tok-str">"POST"</span>,
+  headers: {
+    Authorization: <span class="tok-str">"Bearer sk-gw-YOUR_KEY"</span>,
+    <span class="tok-str">"Content-Type"</span>: <span class="tok-str">"application/json"</span>
+  },
+  body: JSON.<span class="tok-fn">stringify</span>({
+    model: <span class="tok-str">"deepseek/deepseek-v4.1-flash-1214-free"</span>,
+    stream: <span class="tok-kw">true</span>,
+    messages: [{ role: <span class="tok-str">"user"</span>, content: <span class="tok-str">"Hello"</span> }]
+  })
+});
+<span class="tok-kw">const</span> reader = res.body.<span class="tok-fn">getReader</span>();</code></pre></div>
+<div id="ctab-py" role="tabpanel" class="hidden" aria-labelledby="ctab-py-btn"><pre class="console-pre"><code><span class="tok-kw">import</span> requests
+
+r = requests.<span class="tok-fn">post</span>(
+    <span class="tok-str">"<span class="api-origin">https://YOUR-WORKER.workers.dev</span>/v1/chat/completions"</span>,
+    headers={<span class="tok-str">"Authorization"</span>: <span class="tok-str">"Bearer sk-gw-YOUR_KEY"</span>},
+    json={
+        <span class="tok-str">"model"</span>: <span class="tok-str">"deepseek/deepseek-v4.1-flash-1214-free"</span>,
+        <span class="tok-str">"stream"</span>: <span class="tok-kw">True</span>,
+        <span class="tok-str">"messages"</span>: [{<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"Hello"</span>}],
+    },
+    stream=<span class="tok-kw">True</span>,
+)</code></pre></div>
+        </div>
+        <div class="console-foot">
+          <span class="resp-dot" aria-hidden="true"></span>
+          <span><strong>200 OK</strong> &middot; text/event-stream &middot; metadata logged</span>
+          <span class="console-meta">
+            <span class="console-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 2l-2 2m-7.6 7.6a5.5 5.5 0 1 1-7.8 7.8 5.5 5.5 0 0 1 7.8-7.8zm0 0L19 4m-3.5 3.5L18 10"/></svg>Bearer sk-gw-&bull;&bull;&bull;&bull;</span>
+            <span class="console-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 2 3 14h7l-1 8 10-12h-7l1-8z"/></svg>~120ms &middot; edge</span>
+          </span>
+        </div>
+      </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="container endpoint-wrap">
+    <section class="endpoint-bar" aria-label="Gateway endpoint and status">
+      <div class="endpoint-main">
+        <div class="endpoint-label">Gateway base URL</div>
+        <div class="endpoint-line">
+          <code class="endpoint-url" id="endpoint-url">https://YOUR-WORKER.workers.dev/v1</code>
+          <button type="button" class="copy-btn" data-copy="base-url" aria-label="Copy gateway base URL">Copy URL</button>
+        </div>
+      </div>
+      <div class="endpoint-side">
+        <div class="endpoint-status">
+          <span class="status-pill unknown" id="status-pill"><span class="status-dot" aria-hidden="true"></span><span id="status-text" role="status">Checking status&hellip;</span></span>
+          <a class="endpoint-index" href="/v1" target="_blank" rel="noopener">View API index <span aria-hidden="true">&nearr;</span></a>
+        </div>
+        <div class="status-hint" id="status-hint">Live hint from the public status endpoint.</div>
+      </div>
+    </section>
+  </div>
+
+  <div class="clients-wrap">
+    <div class="clients-marquee" role="group" aria-label="Supported clients">
+      <div class="clients-track">
+        <ul class="clients-row">
+          <li class="client-chip" style="--ca:#d97757"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z' fill='%23D97757' fill-rule='evenodd' clip-rule='evenodd'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EClaude Code%3C/text%3E%3C/svg%3E" alt="Claude Code" title="Claude Code" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#eef0f8"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECodex%3C/text%3E%3C/svg%3E" alt="Codex" title="Codex" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ffcf5c"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M22 24H2V0h20zM17 4.8H7v14.4h10z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EOpenCode%3C/text%3E%3C/svg%3E" alt="OpenCode" title="OpenCode" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#7dd7ff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECursor%3C/text%3E%3C/svg%3E" alt="Cursor" title="Cursor" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#27ce8a"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M23.55 5.067c-1.2038-.002-2.1806.973-2.1806 2.1765v4.8676c0 .972-.8035 1.7594-1.7597 1.7594-.568 0-1.1352-.286-1.4718-.7659l-4.9713-7.1003c-.4125-.5896-1.0837-.941-1.8103-.941-1.1334 0-2.1533.9635-2.1533 2.153v4.8957c0 .972-.7969 1.7594-1.7596 1.7594-.57 0-1.1363-.286-1.4728-.7658L.4076 5.1598C.2822 4.9798 0 5.0688 0 5.2882v4.2452c0 .2147.0656.4228.1884.599l5.4748 7.8183c.3234.462.8006.8052 1.3509.9298 1.3771.313 2.6446-.747 2.6446-2.0977v-4.893c0-.972.7875-1.7593 1.7596-1.7593h.003a1.798 1.798 0 0 1 1.4718.7658l4.9723 7.0994c.4135.5905 1.05.941 1.8093.941 1.1587 0 2.1515-.9645 2.1515-2.153v-4.8948c0-.972.7875-1.7594 1.7596-1.7594h.194a.22.22 0 0 0 .2204-.2202v-4.622a.22.22 0 0 0-.2203-.2203Z' fill='%237dd3fc'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EWindsurf%3C/text%3E%3C/svg%3E" alt="Windsurf" title="Windsurf" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#42a5f5"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='m23.365 13.556-1.442-2.895V8.994c0-2.764-2.218-5.002-4.954-5.002h-2.464c.178-.367.276-.779.276-1.213A2.77 2.77 0 0 0 12.018 0a2.77 2.77 0 0 0-2.763 2.779c0 .434.098.846.276 1.213H7.067c-2.736 0-4.954 2.238-4.954 5.002v1.667L.64 13.549c-.149.29-.149.636 0 .927l1.472 2.855v1.667C2.113 21.762 4.33 24 7.067 24h9.902c2.736 0 4.954-2.238 4.954-5.002V17.33l1.44-2.865c.143-.286.143-.622.002-.91m-12.854 2.36a2.27 2.27 0 0 1-2.261 2.273 2.27 2.27 0 0 1-2.261-2.273v-4.042A2.27 2.27 0 0 1 8.249 9.6a2.267 2.267 0 0 1 2.262 2.274zm7.285 0a2.27 2.27 0 0 1-2.26 2.273 2.27 2.27 0 0 1-2.262-2.273v-4.042A2.267 2.267 0 0 1 15.535 9.6a2.267 2.267 0 0 1 2.261 2.274z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECline%3C/text%3E%3C/svg%3E" alt="Cline" title="Cline" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ff7043"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cg transform='translate(0,4.25) scale(0.2264)'%3E%3Cpath d='M88.4719 2.87946L86.5306 9.89906C86.4278 10.2707 86.0399 10.4854 85.6704 10.3752L53.106 0.659112C52.8894 0.594492 52.6549 0.640312 52.4786 0.781722L20.2279 26.6445C20.1338 26.72 20.0214 26.7694 19.9021 26.7878L0.713159 29.745C0.357849 29.7998 0.10453 30.1187 0.13164 30.4772L0.21502 31.5798C0.24165 31.932 0.53052 32.2069 0.88359 32.216L23.1724 32.7922L23.4266 32.7993L39.8958 24.0019C40.1264 23.8788 40.4068 23.8968 40.6197 24.0486L52.2875 32.3659C52.4705 32.4963 52.5783 32.7078 52.5762 32.9325L52.4778 43.9686C52.4765 44.1114 52.5197 44.2511 52.6014 44.3683L69.0144 67.9188C69.1431 68.1034 69.354 68.2135 69.5791 68.2135H74.7748C75.2932 68.2135 75.6255 67.6623 75.3836 67.2039L63.6853 45.0427C63.5709 44.8259 63.5804 44.5647 63.7101 44.3568L69.8094 34.5861C69.8758 34.4797 69.97 34.3935 70.0819 34.3367L91.8879 23.2712C92.1095 23.1588 92.3744 23.1745 92.5812 23.3123L98.8125 27.4657C98.9256 27.5411 99.0584 27.5813 99.1943 27.5813H104.856C105.404 27.5813 105.732 26.9716 105.43 26.514L89.7099 2.6839C89.3844 2.19053 88.6294 2.30979 88.4719 2.87946Z' fill='%23eef0f8'/%3E%3C/g%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ERoo Code%3C/text%3E%3C/svg%3E" alt="Roo Code" title="Roo Code" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#a78bfa"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cg transform='scale(0.046875)'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M384 416H128V96H384V416ZM320 160H192V352H320V160Z' fill='%23eef0f8'/%3E%3C/g%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EKilo Code%3C/text%3E%3C/svg%3E" alt="Kilo Code" title="Kilo Code" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#7ee787"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Crect x='1.5' y='3.5' width='21' height='17' rx='4' fill='none' stroke='%2314b014' stroke-width='1.9'/%3E%3Cpath d='M7 9.2l3.4 3.2L7 15.6M12.8 15.8h4.7' fill='none' stroke='%2314b014' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EAider%3C/text%3E%3C/svg%3E" alt="Aider" title="Aider" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ff5d73"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M6.513 18.419c-1.6 0-3.107-.64-4.247-1.802A6.146 6.146 0 01.5 12.287c0-1.63.626-3.168 1.766-4.33 1.14-1.162 2.647-1.802 4.247-1.802s3.132.655 4.25 1.795c.835.849.835 2.23 0 3.078a2.11 2.11 0 01-3.02 0 1.737 1.737 0 00-1.234-.521c-.945 0-1.744.813-1.744 1.776 0 .964.799 1.777 1.744 1.777.46 0 .907-.19 1.234-.522a2.11 2.11 0 013.02 0c.835.85.835 2.23 0 3.079a5.997 5.997 0 01-4.25 1.794v.008z' fill='%23EA5E5D'/%3E%3Cpath d='M12.026 24c-1.6 0-3.107-.64-4.247-1.802a6.146 6.146 0 01-1.766-4.33c0-1.63.644-3.193 1.762-4.337a2.11 2.11 0 013.021 0c.834.849.834 2.23 0 3.078-.324.331-.51.788-.51 1.255 0 .964.798 1.777 1.744 1.777.945 0 1.744-.813 1.744-1.777 0-.341-.083-.83-.475-1.233a6.255 6.255 0 01-1.77-4.348c0-1.615.627-3.168 1.767-4.33s2.646-1.802 4.247-1.802c1.6 0 3.107.64 4.247 1.802a6.146 6.146 0 011.766 4.33c0 1.63-.644 3.194-1.762 4.337a2.11 2.11 0 01-3.021 0 2.206 2.206 0 010-3.078c.323-.331.51-.788.51-1.255 0-.964-.798-1.777-1.744-1.777s-1.744.813-1.744 1.777c0 .47.19.935.521 1.27 1.115 1.136 1.727 2.667 1.727 4.311a6.122 6.122 0 01-1.766 4.33C15.137 23.36 13.63 24 12.03 24h-.004z' fill='%23EA5E5D'/%3E%3Cpath d='M12.026 6.867L8.53 3.587a1.336 1.336 0 111.827-1.949l1.4 1.313L13.744.495a1.336 1.336 0 012.075 1.68l-3.798 4.692h.004z' fill='%2323AF69'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECherry Studio%3C/text%3E%3C/svg%3E" alt="Cherry Studio" title="Cherry Studio" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#8b9dff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M14.025 0c3.492 0 5.237 0 6.571.68a6.24 6.24 0 0 1 2.725 2.724C24 4.738 24 6.484 24 9.975v4.05c0 3.492 0 5.237-.68 6.571a6.24 6.24 0 0 1-2.724 2.725c-1.334.679-3.08.679-6.571.679h-4.05c-3.492 0-5.237 0-6.571-.68A6.24 6.24 0 0 1 .68 20.597C0 19.262 0 17.516 0 14.025v-4.05c0-3.492 0-5.237.68-6.571A6.23 6.23 0 0 1 3.404.68C4.738 0 6.484 0 9.975 0zM7.688 16.313a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625zm-3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm-3-3.75a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ELM Studio%3C/text%3E%3C/svg%3E" alt="LM Studio" title="LM Studio" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ffffff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='m12 1.608 12 20.784H0Z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EVercel AI SDK%3C/text%3E%3C/svg%3E" alt="Vercel AI SDK" title="Vercel AI SDK" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ff6c37"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M13.527.099C6.955-.744.942 3.9.099 10.473c-.843 6.572 3.8 12.584 10.373 13.428 6.573.843 12.587-3.801 13.428-10.374C24.744 6.955 20.101.943 13.527.099zm2.471 7.485a.855.855 0 0 0-.593.25l-4.453 4.453-.307-.307-.643-.643c4.389-4.376 5.18-4.418 5.996-3.753zm-4.863 4.861l4.44-4.44a.62.62 0 1 1 .847.903l-4.699 4.125-.588-.588zm.33.694l-1.1.238a.06.06 0 0 1-.067-.032.06.06 0 0 1 .01-.073l.645-.645.512.512zm-2.803-.459l1.172-1.172.879.878-1.979.426a.074.074 0 0 1-.085-.039.072.072 0 0 1 .013-.093zm-3.646 6.058a.076.076 0 0 1-.069-.083.077.077 0 0 1 .022-.046h.002l.946-.946 1.222 1.222-2.123-.147zm2.425-1.256a.228.228 0 0 0-.117.256l.203.865a.125.125 0 0 1-.211.117h-.003l-.934-.934-.294-.295 3.762-3.758 1.82-.393.874.874c-1.255 1.102-2.971 2.201-5.1 3.268zm5.279-3.428h-.002l-.839-.839 4.699-4.125a.952.952 0 0 0 .119-.127c-.148 1.345-2.029 3.245-3.977 5.091zm3.657-6.46l-.003-.002a1.822 1.822 0 0 1 2.459-2.684l-1.61 1.613a.119.119 0 0 0 0 .169l1.247 1.247a1.817 1.817 0 0 1-2.093-.343zm2.578 0a1.714 1.714 0 0 1-.271.218h-.001l-1.207-1.207 1.533-1.533c.661.72.637 1.832-.054 2.522zM18.855 6.05a.143.143 0 0 0-.053.157.416.416 0 0 1-.053.45.14.14 0 0 0 .023.197.141.141 0 0 0 .084.03.14.14 0 0 0 .106-.05.691.691 0 0 0 .087-.751.138.138 0 0 0-.194-.033z' fill='%23FF6C37'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EPostman%3C/text%3E%3C/svg%3E" alt="Postman" title="Postman" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#9d7bff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M12.1356 3.4577c4.7179 0 8.5424 3.8245 8.5424 8.5424 0 4.7178-3.8245 8.5423-8.5424 8.5423-4.7178 0-8.5423-3.8245-8.5423-8.5423 0-1.153.2284-2.2527.6425-3.2562.6046.8233 1.5796 1.3579 2.6795 1.3579 1.8347 0 3.322-1.4874 3.322-3.3221 0-1.0999-.5345-2.0749-1.3579-2.6795 1.0036-.414 2.1032-.6425 3.2562-.6425zM12 0C5.3726 0 0 5.3726 0 12s5.3726 12 12 12 12-5.3726 12-12S18.6274 0 12 0Zm0 1.2203c5.9534 0 10.7797 4.8263 10.7797 10.7797S17.9534 22.7797 12 22.7797 1.2203 17.9534 1.2203 12 6.0466 1.2203 12 1.2203Z' fill='%23a78bfa'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EInsomnia%3C/text%3E%3C/svg%3E" alt="Insomnia" title="Insomnia" width="140" height="28" decoding="async"></li>
+        </ul>
+        <ul class="clients-row" aria-hidden="true">
+          <li class="client-chip" style="--ca:#d97757"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M20.998 10.949H24v3.102h-3v3.028h-1.487V20H18v-2.921h-1.487V20H15v-2.921H9V20H7.488v-2.921H6V20H4.487v-2.921H3V14.05H0V10.95h3V5h17.998v5.949zM6 10.949h1.488V8.102H6v2.847zm10.51 0H18V8.102h-1.49v2.847z' fill='%23D97757' fill-rule='evenodd' clip-rule='evenodd'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EClaude Code%3C/text%3E%3C/svg%3E" alt="" title="Claude Code" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#eef0f8"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M22.2819 9.8211a5.9847 5.9847 0 0 0-.5157-4.9108 6.0462 6.0462 0 0 0-6.5098-2.9A6.0651 6.0651 0 0 0 4.9807 4.1818a5.9847 5.9847 0 0 0-3.9977 2.9 6.0462 6.0462 0 0 0 .7427 7.0966 5.98 5.98 0 0 0 .511 4.9107 6.051 6.051 0 0 0 6.5146 2.9001A5.9847 5.9847 0 0 0 13.2599 24a6.0557 6.0557 0 0 0 5.7718-4.2058 5.9894 5.9894 0 0 0 3.9977-2.9001 6.0557 6.0557 0 0 0-.7475-7.0729zm-9.022 12.6081a4.4755 4.4755 0 0 1-2.8764-1.0408l.1419-.0804 4.7783-2.7582a.7948.7948 0 0 0 .3927-.6813v-6.7369l2.02 1.1686a.071.071 0 0 1 .038.052v5.5826a4.504 4.504 0 0 1-4.4945 4.4944zm-9.6607-4.1254a4.4708 4.4708 0 0 1-.5346-3.0137l.142.0852 4.783 2.7582a.7712.7712 0 0 0 .7806 0l5.8428-3.3685v2.3324a.0804.0804 0 0 1-.0332.0615L9.74 19.9502a4.4992 4.4992 0 0 1-6.1408-1.6464zM2.3408 7.8956a4.485 4.485 0 0 1 2.3655-1.9728V11.6a.7664.7664 0 0 0 .3879.6765l5.8144 3.3543-2.0201 1.1685a.0757.0757 0 0 1-.071 0l-4.8303-2.7865A4.504 4.504 0 0 1 2.3408 7.872zm16.5963 3.8558L13.1038 8.364 15.1192 7.2a.0757.0757 0 0 1 .071 0l4.8303 2.7913a4.4944 4.4944 0 0 1-.6765 8.1042v-5.6772a.79.79 0 0 0-.407-.667zm2.0107-3.0231l-.142-.0852-4.7735-2.7818a.7759.7759 0 0 0-.7854 0L9.409 9.2297V6.8974a.0662.0662 0 0 1 .0284-.0615l4.8303-2.7866a4.4992 4.4992 0 0 1 6.6802 4.66zM8.3065 12.863l-2.02-1.1638a.0804.0804 0 0 1-.038-.0567V6.0742a4.4992 4.4992 0 0 1 7.3757-3.4537l-.142.0805L8.704 5.459a.7948.7948 0 0 0-.3927.6813zm1.0976-2.3654l2.602-1.4998 2.6069 1.4998v2.9994l-2.5974 1.4997-2.6067-1.4997Z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECodex%3C/text%3E%3C/svg%3E" alt="" title="Codex" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ffcf5c"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M22 24H2V0h20zM17 4.8H7v14.4h10z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EOpenCode%3C/text%3E%3C/svg%3E" alt="" title="OpenCode" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#7dd7ff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M11.503.131 1.891 5.678a.84.84 0 0 0-.42.726v11.188c0 .3.162.575.42.724l9.609 5.55a1 1 0 0 0 .998 0l9.61-5.55a.84.84 0 0 0 .42-.724V6.404a.84.84 0 0 0-.42-.726L12.497.131a1.01 1.01 0 0 0-.996 0M2.657 6.338h18.55c.263 0 .43.287.297.515L12.23 22.918c-.062.107-.229.064-.229-.06V12.335a.59.59 0 0 0-.295-.51l-9.11-5.257c-.109-.063-.064-.23.061-.23' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECursor%3C/text%3E%3C/svg%3E" alt="" title="Cursor" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#27ce8a"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M23.55 5.067c-1.2038-.002-2.1806.973-2.1806 2.1765v4.8676c0 .972-.8035 1.7594-1.7597 1.7594-.568 0-1.1352-.286-1.4718-.7659l-4.9713-7.1003c-.4125-.5896-1.0837-.941-1.8103-.941-1.1334 0-2.1533.9635-2.1533 2.153v4.8957c0 .972-.7969 1.7594-1.7596 1.7594-.57 0-1.1363-.286-1.4728-.7658L.4076 5.1598C.2822 4.9798 0 5.0688 0 5.2882v4.2452c0 .2147.0656.4228.1884.599l5.4748 7.8183c.3234.462.8006.8052 1.3509.9298 1.3771.313 2.6446-.747 2.6446-2.0977v-4.893c0-.972.7875-1.7593 1.7596-1.7593h.003a1.798 1.798 0 0 1 1.4718.7658l4.9723 7.0994c.4135.5905 1.05.941 1.8093.941 1.1587 0 2.1515-.9645 2.1515-2.153v-4.8948c0-.972.7875-1.7594 1.7596-1.7594h.194a.22.22 0 0 0 .2204-.2202v-4.622a.22.22 0 0 0-.2203-.2203Z' fill='%237dd3fc'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EWindsurf%3C/text%3E%3C/svg%3E" alt="" title="Windsurf" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#42a5f5"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='m23.365 13.556-1.442-2.895V8.994c0-2.764-2.218-5.002-4.954-5.002h-2.464c.178-.367.276-.779.276-1.213A2.77 2.77 0 0 0 12.018 0a2.77 2.77 0 0 0-2.763 2.779c0 .434.098.846.276 1.213H7.067c-2.736 0-4.954 2.238-4.954 5.002v1.667L.64 13.549c-.149.29-.149.636 0 .927l1.472 2.855v1.667C2.113 21.762 4.33 24 7.067 24h9.902c2.736 0 4.954-2.238 4.954-5.002V17.33l1.44-2.865c.143-.286.143-.622.002-.91m-12.854 2.36a2.27 2.27 0 0 1-2.261 2.273 2.27 2.27 0 0 1-2.261-2.273v-4.042A2.27 2.27 0 0 1 8.249 9.6a2.267 2.267 0 0 1 2.262 2.274zm7.285 0a2.27 2.27 0 0 1-2.26 2.273 2.27 2.27 0 0 1-2.262-2.273v-4.042A2.267 2.267 0 0 1 15.535 9.6a2.267 2.267 0 0 1 2.261 2.274z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECline%3C/text%3E%3C/svg%3E" alt="" title="Cline" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ff7043"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cg transform='translate(0,4.25) scale(0.2264)'%3E%3Cpath d='M88.4719 2.87946L86.5306 9.89906C86.4278 10.2707 86.0399 10.4854 85.6704 10.3752L53.106 0.659112C52.8894 0.594492 52.6549 0.640312 52.4786 0.781722L20.2279 26.6445C20.1338 26.72 20.0214 26.7694 19.9021 26.7878L0.713159 29.745C0.357849 29.7998 0.10453 30.1187 0.13164 30.4772L0.21502 31.5798C0.24165 31.932 0.53052 32.2069 0.88359 32.216L23.1724 32.7922L23.4266 32.7993L39.8958 24.0019C40.1264 23.8788 40.4068 23.8968 40.6197 24.0486L52.2875 32.3659C52.4705 32.4963 52.5783 32.7078 52.5762 32.9325L52.4778 43.9686C52.4765 44.1114 52.5197 44.2511 52.6014 44.3683L69.0144 67.9188C69.1431 68.1034 69.354 68.2135 69.5791 68.2135H74.7748C75.2932 68.2135 75.6255 67.6623 75.3836 67.2039L63.6853 45.0427C63.5709 44.8259 63.5804 44.5647 63.7101 44.3568L69.8094 34.5861C69.8758 34.4797 69.97 34.3935 70.0819 34.3367L91.8879 23.2712C92.1095 23.1588 92.3744 23.1745 92.5812 23.3123L98.8125 27.4657C98.9256 27.5411 99.0584 27.5813 99.1943 27.5813H104.856C105.404 27.5813 105.732 26.9716 105.43 26.514L89.7099 2.6839C89.3844 2.19053 88.6294 2.30979 88.4719 2.87946Z' fill='%23eef0f8'/%3E%3C/g%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ERoo Code%3C/text%3E%3C/svg%3E" alt="" title="Roo Code" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#a78bfa"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cg transform='scale(0.046875)'%3E%3Cpath fill-rule='evenodd' clip-rule='evenodd' d='M384 416H128V96H384V416ZM320 160H192V352H320V160Z' fill='%23eef0f8'/%3E%3C/g%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EKilo Code%3C/text%3E%3C/svg%3E" alt="" title="Kilo Code" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#7ee787"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Crect x='1.5' y='3.5' width='21' height='17' rx='4' fill='none' stroke='%2314b014' stroke-width='1.9'/%3E%3Cpath d='M7 9.2l3.4 3.2L7 15.6M12.8 15.8h4.7' fill='none' stroke='%2314b014' stroke-width='1.9' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EAider%3C/text%3E%3C/svg%3E" alt="" title="Aider" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ff5d73"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M6.513 18.419c-1.6 0-3.107-.64-4.247-1.802A6.146 6.146 0 01.5 12.287c0-1.63.626-3.168 1.766-4.33 1.14-1.162 2.647-1.802 4.247-1.802s3.132.655 4.25 1.795c.835.849.835 2.23 0 3.078a2.11 2.11 0 01-3.02 0 1.737 1.737 0 00-1.234-.521c-.945 0-1.744.813-1.744 1.776 0 .964.799 1.777 1.744 1.777.46 0 .907-.19 1.234-.522a2.11 2.11 0 013.02 0c.835.85.835 2.23 0 3.079a5.997 5.997 0 01-4.25 1.794v.008z' fill='%23EA5E5D'/%3E%3Cpath d='M12.026 24c-1.6 0-3.107-.64-4.247-1.802a6.146 6.146 0 01-1.766-4.33c0-1.63.644-3.193 1.762-4.337a2.11 2.11 0 013.021 0c.834.849.834 2.23 0 3.078-.324.331-.51.788-.51 1.255 0 .964.798 1.777 1.744 1.777.945 0 1.744-.813 1.744-1.777 0-.341-.083-.83-.475-1.233a6.255 6.255 0 01-1.77-4.348c0-1.615.627-3.168 1.767-4.33s2.646-1.802 4.247-1.802c1.6 0 3.107.64 4.247 1.802a6.146 6.146 0 011.766 4.33c0 1.63-.644 3.194-1.762 4.337a2.11 2.11 0 01-3.021 0 2.206 2.206 0 010-3.078c.323-.331.51-.788.51-1.255 0-.964-.798-1.777-1.744-1.777s-1.744.813-1.744 1.777c0 .47.19.935.521 1.27 1.115 1.136 1.727 2.667 1.727 4.311a6.122 6.122 0 01-1.766 4.33C15.137 23.36 13.63 24 12.03 24h-.004z' fill='%23EA5E5D'/%3E%3Cpath d='M12.026 6.867L8.53 3.587a1.336 1.336 0 111.827-1.949l1.4 1.313L13.744.495a1.336 1.336 0 012.075 1.68l-3.798 4.692h.004z' fill='%2323AF69'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ECherry Studio%3C/text%3E%3C/svg%3E" alt="" title="Cherry Studio" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#8b9dff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M14.025 0c3.492 0 5.237 0 6.571.68a6.24 6.24 0 0 1 2.725 2.724C24 4.738 24 6.484 24 9.975v4.05c0 3.492 0 5.237-.68 6.571a6.24 6.24 0 0 1-2.724 2.725c-1.334.679-3.08.679-6.571.679h-4.05c-3.492 0-5.237 0-6.571-.68A6.24 6.24 0 0 1 .68 20.597C0 19.262 0 17.516 0 14.025v-4.05c0-3.492 0-5.237.68-6.571A6.23 6.23 0 0 1 3.404.68C4.738 0 6.484 0 9.975 0zM7.688 16.313a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625zm-3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm3-3.75a1.313 1.313 0 0 0 0 2.624h11.625a1.313 1.313 0 0 0 0-2.624zm-3-3.75a1.313 1.313 0 0 0 0 2.625h11.625a1.313 1.313 0 0 0 0-2.625z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3ELM Studio%3C/text%3E%3C/svg%3E" alt="" title="LM Studio" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ffffff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='m12 1.608 12 20.784H0Z' fill='%23eef0f8'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EVercel AI SDK%3C/text%3E%3C/svg%3E" alt="" title="Vercel AI SDK" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#ff6c37"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M13.527.099C6.955-.744.942 3.9.099 10.473c-.843 6.572 3.8 12.584 10.373 13.428 6.573.843 12.587-3.801 13.428-10.374C24.744 6.955 20.101.943 13.527.099zm2.471 7.485a.855.855 0 0 0-.593.25l-4.453 4.453-.307-.307-.643-.643c4.389-4.376 5.18-4.418 5.996-3.753zm-4.863 4.861l4.44-4.44a.62.62 0 1 1 .847.903l-4.699 4.125-.588-.588zm.33.694l-1.1.238a.06.06 0 0 1-.067-.032.06.06 0 0 1 .01-.073l.645-.645.512.512zm-2.803-.459l1.172-1.172.879.878-1.979.426a.074.074 0 0 1-.085-.039.072.072 0 0 1 .013-.093zm-3.646 6.058a.076.076 0 0 1-.069-.083.077.077 0 0 1 .022-.046h.002l.946-.946 1.222 1.222-2.123-.147zm2.425-1.256a.228.228 0 0 0-.117.256l.203.865a.125.125 0 0 1-.211.117h-.003l-.934-.934-.294-.295 3.762-3.758 1.82-.393.874.874c-1.255 1.102-2.971 2.201-5.1 3.268zm5.279-3.428h-.002l-.839-.839 4.699-4.125a.952.952 0 0 0 .119-.127c-.148 1.345-2.029 3.245-3.977 5.091zm3.657-6.46l-.003-.002a1.822 1.822 0 0 1 2.459-2.684l-1.61 1.613a.119.119 0 0 0 0 .169l1.247 1.247a1.817 1.817 0 0 1-2.093-.343zm2.578 0a1.714 1.714 0 0 1-.271.218h-.001l-1.207-1.207 1.533-1.533c.661.72.637 1.832-.054 2.522zM18.855 6.05a.143.143 0 0 0-.053.157.416.416 0 0 1-.053.45.14.14 0 0 0 .023.197.141.141 0 0 0 .084.03.14.14 0 0 0 .106-.05.691.691 0 0 0 .087-.751.138.138 0 0 0-.194-.033z' fill='%23FF6C37'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EPostman%3C/text%3E%3C/svg%3E" alt="" title="Postman" width="140" height="28" decoding="async"></li>
+          <li class="client-chip" style="--ca:#9d7bff"><img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='28' viewBox='0 0 140 28'%3E%3Cg transform='translate(1,2)'%3E%3Cpath d='M12.1356 3.4577c4.7179 0 8.5424 3.8245 8.5424 8.5424 0 4.7178-3.8245 8.5423-8.5424 8.5423-4.7178 0-8.5423-3.8245-8.5423-8.5423 0-1.153.2284-2.2527.6425-3.2562.6046.8233 1.5796 1.3579 2.6795 1.3579 1.8347 0 3.322-1.4874 3.322-3.3221 0-1.0999-.5345-2.0749-1.3579-2.6795 1.0036-.414 2.1032-.6425 3.2562-.6425zM12 0C5.3726 0 0 5.3726 0 12s5.3726 12 12 12 12-5.3726 12-12S18.6274 0 12 0Zm0 1.2203c5.9534 0 10.7797 4.8263 10.7797 10.7797S17.9534 22.7797 12 22.7797 1.2203 17.9534 1.2203 12 6.0466 1.2203 12 1.2203Z' fill='%23a78bfa'/%3E%3C/g%3E%3Ctext x='33' y='19.6' font-family='Inter,Segoe UI,Arial,sans-serif' font-size='14' font-weight='700' letter-spacing='-.2' fill='%23d8dcea'%3EInsomnia%3C/text%3E%3C/svg%3E" alt="" title="Insomnia" width="140" height="28" decoding="async"></li>
+        </ul>
+      </div>
+    </div>
+  </div>
+
+  <section class="section" id="features" aria-labelledby="features-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="kicker">Built for production</div>
+        <h2 id="features-title">Everything around the model call, handled.</h2>
+        <p>A focused gateway layer between your applications and the upstream provider. Keep the OpenAI request format you already use and gain control, visibility, and safer defaults.</p>
+      </div>
+      <div class="feature-grid">
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg></div>
+          <h3>OpenAI &amp; Anthropic compatible</h3>
+          <p>Point any OpenAI SDK at <code>/v1</code> and connect Claude Code or Anthropic SDKs via <code>POST /v1/messages</code>.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+          <h3>Streaming responses</h3>
+          <p>SSE proxied end to end through <code>[DONE]</code> with bounded buffers and stalled-stream detection.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 14l3.5-3.5"/><path d="M4 18a8 8 0 1 1 16 0"/><path d="M2 18h20"/></svg></div>
+          <h3>Per-key controls</h3>
+          <p>Per-key RPM limits and monthly token budgets, enforced at the gateway; page reads count toward RPM only.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="12" rx="1"/><rect x="16" y="4" width="4" height="16" rx="1"/></svg></div>
+          <h3>Usage visibility</h3>
+          <p>Each key sees only its own totals and newest 50 requests, updated live over WebSocket.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-8 8H5l-2 2V12a8 8 0 0 1 8-8h2a8 8 0 0 1 8 8z"/><path d="M8.5 12h.01"/><path d="M12 12h.01"/><path d="M15.5 12h.01"/></svg></div>
+          <h3>Chat Agent in the browser</h3>
+          <p>A multi-turn agent at <code>/chat</code> with streaming, parallel tools, regenerate, and Markdown export. All in tab memory.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></div>
+          <h3>Tools &amp; guarded page reader</h3>
+          <p>Time zones, math, docs search, status, models, and key usage, plus SSRF-guarded <code>/v1/tools/fetch</code> for public pages.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
+          <h3>Key check &amp; budget alerts</h3>
+          <p>The <a href="/checkkey">Check Key page</a> verifies a key, shows its limits and reset date, and warns when budget runs low.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg></div>
+          <h3>Hardened admin</h3>
+          <p>Signed session cookies, same-origin JSON writes, optional IP allowlisting, and login throttling.</p>
+        </article>
+        <article class="feature-card">
+          <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M7.5 12h2l1.5-3 2 6 1.5-3h2"/></svg></div>
+          <h3>Clear diagnostics</h3>
+          <p>OpenAI-style errors with actionable hints, sanitized upstream messages, and public health checks.</p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="endpoints" aria-labelledby="endpoints-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="kicker">API surface</div>
+        <h2 id="endpoints-title">A small, predictable set of endpoints.</h2>
+        <p>Authenticated routes use <code>Authorization: Bearer sk-gw-...</code> (or <code>x-api-key</code> on <code>/v1/messages</code>). Public routes never expose keys, prompts, or request logs.</p>
+      </div>
+      <div class="api-panel" role="list">
+        <a class="api-row" role="listitem" href="/v1" target="_blank" rel="noopener">
+          <span class="method get">GET</span>
+          <span class="api-path">/v1</span>
+          <span class="access public">Public</span>
+          <span class="api-desc">API index with endpoint list, authentication notes, and links to docs.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/docs#chat">
+          <span class="method post">POST</span>
+          <span class="api-path">/v1/chat/completions</span>
+          <span class="access bearer">Bearer</span>
+          <span class="api-desc">Create a chat completion &mdash; standard JSON or Server-Sent Events stream.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/docs#claude-code">
+          <span class="method post">POST</span>
+          <span class="api-path">/v1/messages</span>
+          <span class="access bearer">Bearer</span>
+          <span class="api-desc">Anthropic Messages-compatible endpoint for Claude Code CLI and Anthropic SDKs &mdash; JSON or SSE stream, also accepts <code>x-api-key</code>.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/docs#models">
+          <span class="method get">GET</span>
+          <span class="api-path">/v1/models</span>
+          <span class="access bearer">Bearer</span>
+          <span class="api-desc">List the model IDs configured for this gateway.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/docs#usage">
+          <span class="method get">GET</span>
+          <span class="api-path">/v1/usage</span>
+          <span class="access bearer">Bearer</span>
+          <span class="api-desc">Usage totals and newest 50 requests for the calling key.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/docs#tools-fetch">
+          <span class="method post">POST</span>
+          <span class="api-path">/v1/tools/fetch</span>
+          <span class="access bearer">Bearer</span>
+          <span class="api-desc">Read a public web page as text for Chat Agent &mdash; private hosts blocked, not logged, no tokens; counts toward the key&rsquo;s RPM limit.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/health" target="_blank" rel="noopener">
+          <span class="method get">GET</span>
+          <span class="api-path">/health</span>
+          <span class="access public">Public</span>
+          <span class="api-desc">Lightweight health check for uptime monitors.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+        <a class="api-row" role="listitem" href="/status" target="_blank" rel="noopener">
+          <span class="method get">GET</span>
+          <span class="api-path">/status</span>
+          <span class="access public">Public</span>
+          <span class="api-desc">Provider status hint based on the most recent logged request.</span>
+          <span class="api-arrow" aria-hidden="true">&rarr;</span>
+        </a>
+      </div>
+      <div class="api-foot">
+        <span>Compatibility helpers: <code>GET /v1/models/user</code> aliases <code>/v1/models</code>, and <code>POST /v1/messages/count_tokens</code> estimates input tokens for Anthropic requests.</span>
+        <a href="/docs#endpoints">Full endpoint reference &rarr;</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="quickstart" aria-labelledby="quickstart-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="kicker">Quick start</div>
+        <h2 id="quickstart-title">Connect your first client in three steps.</h2>
+        <p>Use the gateway as the base URL for an OpenAI-compatible SDK, chat app, or agent.</p>
+      </div>
+      <div class="quick-grid">
+        <div class="quick-copy">
+          <ol class="steps">
+            <li>
+              <span class="step-num" aria-hidden="true">1</span>
+              <div class="step-body">
+                <h3>Get a client key</h3>
+                <p>Ask the gateway operator for a key starting with <code>sk-gw-</code>. Keep it private and send it with every authenticated request.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">2</span>
+              <div class="step-body">
+                <h3>Point your client at <code>/v1</code></h3>
+                <p>Copy the gateway base URL above and keep <code>/v1</code> at the end. Do not use <code>/health</code> as a client base URL.</p>
+              </div>
+            </li>
+            <li>
+              <span class="step-num" aria-hidden="true">3</span>
+              <div class="step-body">
+                <h3>Pick a model and send a request</h3>
+                <p>Call <code>GET /v1/models</code> to see configured IDs, or omit <code>model</code> to use the gateway default.</p>
+              </div>
+            </li>
+          </ol>
+          <div class="quick-note"><strong>Need a key or a limit change?</strong> Client keys, per-key rate limits, and monthly token budgets are managed by the gateway operator in the admin dashboard. Using Claude Code CLI? Point <code>ANTHROPIC_BASE_URL</code> at this origin without <code>/v1</code> &mdash; see the <a href="/docs#claude-code">Claude Code guide</a>.</div>
+          <div class="quick-links">
+            <a href="/docs#quickstart">Full quick start guide &rarr;</a>
+            <a href="/checkkey">Check a key and its usage &rarr;</a>
+            <a href="/chat">Try Chat Agent in your browser &rarr;</a>
+            <a href="/v1" target="_blank" rel="noopener">Inspect the API index &rarr;</a>
+          </div>
+        </div>
+
+        <div class="code-window" role="group" aria-label="Code examples">
+          <div class="code-bar">
+            <div class="tabs" role="tablist" aria-label="Code examples">
+              <button type="button" class="tab" role="tab" id="tab-curl" aria-controls="panel-curl" aria-selected="true" tabindex="0">cURL</button>
+              <button type="button" class="tab" role="tab" id="tab-js" aria-controls="panel-js" aria-selected="false" tabindex="-1">JavaScript</button>
+              <button type="button" class="tab" role="tab" id="tab-python" aria-controls="panel-python" aria-selected="false" tabindex="-1">Python</button>
+            </div>
+            <button type="button" class="code-copy" id="copy-code" aria-label="Copy the visible code example">Copy</button>
+          </div>
+          <div class="tab-panel" id="panel-curl" role="tabpanel" aria-labelledby="tab-curl">
+<pre><code id="code-curl"><span class="tok-com"># Streaming chat completion</span>
+<span class="tok-cmd">curl</span> -N <span class="api-origin">https://YOUR-WORKER.workers.dev</span>/v1/chat/completions \
+  -H <span class="tok-str">"Authorization: Bearer sk-gw-YOUR_KEY"</span> \
+  -H <span class="tok-str">"Content-Type: application/json"</span> \
+  -d <span class="tok-str">'{
+    "model": "deepseek/deepseek-v4.1-flash-1214-free",
+    "stream": true,
+    "messages": [{"role": "user", "content": "Hello"}]
+  }'</span></code></pre>
+          </div>
+          <div class="tab-panel hidden" id="panel-js" role="tabpanel" aria-labelledby="tab-js">
+<pre><code id="code-js"><span class="tok-kw">import</span> OpenAI <span class="tok-kw">from</span> <span class="tok-str">"openai"</span>;
+
+<span class="tok-kw">const</span> client = <span class="tok-kw">new</span> <span class="tok-fn">OpenAI</span>({
+  baseURL: <span class="tok-str">"<span class="api-origin">https://YOUR-WORKER.workers.dev</span>/v1"</span>,
+  apiKey: process.env.LLM_GATEWAY_API_KEY,
+});
+
+<span class="tok-kw">const</span> stream = <span class="tok-kw">await</span> client.chat.completions.<span class="tok-fn">create</span>({
+  model: <span class="tok-str">"deepseek/deepseek-v4.1-flash-1214-free"</span>,
+  messages: [{ role: <span class="tok-str">"user"</span>, content: <span class="tok-str">"Hello"</span> }],
+  stream: <span class="tok-kw">true</span>,
+});
+
+<span class="tok-kw">for await</span> (<span class="tok-kw">const</span> chunk <span class="tok-kw">of</span> stream) {
+  process.stdout.<span class="tok-fn">write</span>(chunk.choices[<span class="tok-num">0</span>]?.delta?.content ?? <span class="tok-str">""</span>);
+}</code></pre>
+          </div>
+          <div class="tab-panel hidden" id="panel-python" role="tabpanel" aria-labelledby="tab-python">
+<pre><code id="code-python"><span class="tok-kw">import</span> os
+<span class="tok-kw">from</span> openai <span class="tok-kw">import</span> OpenAI
+
+client = <span class="tok-fn">OpenAI</span>(
+    base_url=<span class="tok-str">"<span class="api-origin">https://YOUR-WORKER.workers.dev</span>/v1"</span>,
+    api_key=os.environ[<span class="tok-str">"LLM_GATEWAY_API_KEY"</span>],
+)
+
+response = client.chat.completions.<span class="tok-fn">create</span>(
+    model=<span class="tok-str">"deepseek/deepseek-v4.1-flash-1214-free"</span>,
+    messages=[{<span class="tok-str">"role"</span>: <span class="tok-str">"user"</span>, <span class="tok-str">"content"</span>: <span class="tok-str">"Hello"</span>}],
+)
+<span class="tok-fn">print</span>(response.choices[<span class="tok-num">0</span>].message.content)</code></pre>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="section" id="faq" aria-labelledby="faq-title">
+    <div class="container">
+      <div class="section-head">
+        <div class="kicker">Common questions</div>
+        <h2 id="faq-title">Answers before your first request.</h2>
+        <p>Short answers about keys, privacy, models, limits, testing your connection, and Chat Agent.</p>
+      </div>
+      <div class="faq-list">
+        <details class="faq-item">
+          <summary>Where do I get a client API key?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>Ask the gateway operator to create one for you in the admin dashboard under <strong>Create client API key</strong>. Keys start with <code>sk-gw-</code>; store yours safely, and the operator can reveal it again from the admin dashboard if you lose it. The operator can give each key its own requests-per-minute limit and monthly token budget, and add more tokens to that budget at any time.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Are my prompts or replies stored?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>The gateway records request metadata &mdash; time, model, endpoint, status, latency, and token counts &mdash; plus sanitized error details for failed requests. Prompts and replies are forwarded to the upstream provider and are not stored by the gateway. The <a href="/checkkey">Check Key page</a> keeps your key in tab memory and never writes it to browser storage. <a href="/chat">Chat Agent</a> keeps your key, model, conversation, and tool results in the browser tab only &mdash; nothing is written to browser storage, and the gateway does not store or log chat payloads. When Chat Agent reads a public web page, the URL goes through the gateway&rsquo;s SSRF-guarded <code>POST /v1/tools/fetch</code> endpoint, which is not logged or stored, consumes no tokens, and counts toward the key&rsquo;s requests-per-minute limit.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Which model ID should I send?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>Call <code>GET /v1/models</code> with your key to see the IDs the gateway allows. If <strong>Allowed models</strong> is configured, any other ID is rejected with <code>400</code> <code>model_not_allowed</code>. If you omit <code>model</code>, the gateway uses its default model. Short names and <code>-free</code> variants resolve automatically when they match one allowed model.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I test my key without writing code?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>Yes. Open <a href="/chat">Chat Agent</a> to ask questions or run multi-step tasks with built-in tools in a full multi-turn conversation, or use the <a href="/checkkey">Check Key page</a> to paste your key and verify it &mdash; it shows that key&rsquo;s rate limit, monthly token budget with reset date and budget alerts, usage totals, and newest 50 requests, refreshing live over WebSocket as new requests are logged. Chat Agent streams replies over Server-Sent Events and can call tools in parallel for the current time and other time zones, accurate math, reading a public web page, searching the gateway docs, gateway status, your allowed models, and key usage; replies can be regenerated and the transcript exported as Markdown.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>What can Chat Agent do?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p><a href="/chat">Chat Agent</a> is a browser chat that streams replies from <code>POST /v1/chat/completions</code> and runs its tool loop locally. It can call several tools in parallel &mdash; current time in any time zone, accurate math, searching this site&rsquo;s docs, reading a public web page through <code>POST /v1/tools/fetch</code>, gateway status, your allowed models, and key usage &mdash; and shows every call and result in an <em>Agent steps</em> trace with per-step timings and cache reuse. You can regenerate the last reply or export the transcript as Markdown. Nothing is saved: the key, model, messages, and tool results stay in tab memory only.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>What happens when I hit a limit?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>The gateway returns <code>429</code> with a <code>Retry-After</code> header. <code>rate_limit_exceeded</code> means the key&rsquo;s per-minute request limit was reached &mdash; page reader calls to <code>POST /v1/tools/fetch</code> count toward it too; <code>insufficient_quota</code> means its monthly token budget is used up. Wait for the time in <code>Retry-After</code>, or ask the operator to raise the limit or add tokens. The <a href="/checkkey">Check Key page</a> shows a monthly budget meter with the reset date and warns live when usage is near or at the limit.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>What happens with long replies or a stalled provider?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>The gateway times out after 120 seconds of inactivity by default (the operator can tune <code>UPSTREAM_TIMEOUT_MS</code> from 1 to 600 seconds). Every chunk from the provider resets the timer, so streaming keeps long replies flowing while a provider that stays silent ends with <code>502</code> <code>upstream_timeout</code>. Retry the request, or use streaming for long outputs.</p></div>
+        </details>
+        <details class="faq-item">
+          <summary>Can I use the OpenAI SDK or my chat app?<span class="faq-icon" aria-hidden="true"></span></summary>
+          <div class="faq-body"><p>Yes. Set the base URL to <code>/v1</code> on this origin and the API key to your <code>sk-gw-</code> key; <code>POST /v1/chat/completions</code> and <code>GET /v1/models</code> work with any OpenAI-compatible client, including streaming. Claude Code CLI also connects directly &mdash; set <code>ANTHROPIC_BASE_URL</code> to this origin (no <code>/v1</code>) and use the Anthropic-compatible <code>POST /v1/messages</code> endpoint; see the <a href="/docs#claude-code">Claude Code CLI guide</a>. OpenAI Codex CLI connects through a local LiteLLM bridge to <code>/v1/chat/completions</code>; see the <a href="/docs#codex">OpenAI Codex CLI guide</a> for the bridge, config, and model catalog files.</p></div>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section class="cta-section">
+    <div class="container">
+      <div class="cta-band">
+        <div class="cta-copy">
+          <div class="kicker light">Start building</div>
+          <h2>Ready to connect your first client?</h2>
+          <p>Put Chat Agent to work in your browser, read the API reference, check a key and its budget on the Check Key page, or sign in to manage client keys and provider settings.</p>
+        </div>
+        <div class="cta-actions">
+          <a class="btn btn-light" href="/chat">Open Chat Agent <span aria-hidden="true">&rarr;</span></a>
+          <a class="btn btn-outline-light" href="/docs">Read the docs</a>
+          <a class="btn btn-outline-light" href="/checkkey">Check a key</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <div class="container">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+        <strong>LLM Gateway</strong>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="/chat">Chat Agent</a>
+        <a href="/docs">Docs</a>
+        <a href="/checkkey">Check key</a>
+        <a href="/v1" target="_blank" rel="noopener">API index</a>
+        <a href="/health" target="_blank" rel="noopener">Health</a>
+        <a href="/status" target="_blank" rel="noopener">Status</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>OpenAI-compatible LLM gateway on Cloudflare Workers.</span>
+      <span>Public pages never expose keys, prompts, or request logs.</span>
+    </div>
+  </div>
+</footer>
+
+<div class="cursor-glow" id="cursor-glow" aria-hidden="true"></div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+  'use strict';
+  var $ = function(id){ return document.getElementById(id); };
+  var root = document.documentElement;
+  var reduceMotionQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  function prefersReducedMotion(){ return !!(reduceMotionQuery && reduceMotionQuery.matches); }
+  var baseUrl = location.origin + '/v1';
+  var host = location.host;
+  var toastTimer = null;
+
+  function showToast(message){
+    var el = $('toast');
+    if(!el) return;
+    el.textContent = message;
+    el.classList.add('show');
+    if(toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(function(){ el.classList.remove('show'); }, 1900);
+  }
+
+  function fallbackCopy(text){
+    var area = document.createElement('textarea');
+    area.value = text;
+    area.setAttribute('readonly', '');
+    area.setAttribute('aria-hidden', 'true');
+    area.style.position = 'fixed';
+    area.style.top = '0';
+    area.style.left = '-9999px';
+    area.style.opacity = '0';
+    area.style.fontSize = '12pt';
+    var active = document.activeElement;
+    document.body.appendChild(area);
+    var ok = false;
+    try {
+      area.focus();
+      area.select();
+      if(area.setSelectionRange) area.setSelectionRange(0, area.value.length);
+      ok = document.execCommand('copy');
+    } catch(e) { ok = false; }
+    document.body.removeChild(area);
+    if(active && typeof active.focus === 'function'){
+      try { active.focus({ preventScroll: true }); } catch(e) {}
+    }
+    return ok;
+  }
+
+  function copyText(text){
+    if(navigator.clipboard && window.isSecureContext){
+      return navigator.clipboard.writeText(text).then(function(){ return true; }).catch(function(){ return fallbackCopy(text); });
+    }
+    return Promise.resolve(fallbackCopy(text));
+  }
+
+  function flashButton(btn, label, active){
+    if(!btn.dataset.label) btn.dataset.label = btn.textContent;
+    btn.textContent = active ? label : btn.dataset.label;
+  }
+  function flashCopied(btn, label){
+    flashButton(btn, label || 'Copied', true);
+    if(btn._flashTimer) clearTimeout(btn._flashTimer);
+    btn._flashTimer = setTimeout(function(){
+      btn._flashTimer = null;
+      flashButton(btn, '', false);
+    }, 1600);
+  }
+
+  // Dynamic endpoint details: always reflect the origin serving this page.
+  $('endpoint-url').textContent = baseUrl;
+  $('hero-endpoint').textContent = baseUrl;
+  $('hero-host').textContent = host;
+  Array.prototype.forEach.call(document.querySelectorAll('.api-origin'), function(el){
+    el.textContent = location.origin;
+  });
+
+  // Copy buttons (base URL and code examples).
+  Array.prototype.forEach.call(document.querySelectorAll('[data-copy="base-url"]'), function(btn){
+    btn.addEventListener('click', function(){
+      copyText(baseUrl).then(function(ok){
+        if(!ok){ showToast('Could not copy automatically. Select and copy manually.'); return; }
+        flashCopied(btn, 'Copied');
+        showToast('Gateway base URL copied');
+      });
+    });
+  });
+
+  // Code tabs.
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('[role="tab"]'));
+  function selectTab(tab, focus){
+    tabs.forEach(function(t){
+      var selected = t === tab;
+      t.setAttribute('aria-selected', selected ? 'true' : 'false');
+      t.tabIndex = selected ? 0 : -1;
+      var panel = document.getElementById(t.getAttribute('aria-controls'));
+      if(panel) panel.classList.toggle('hidden', !selected);
+    });
+    if(focus) tab.focus();
+  }
+  tabs.forEach(function(tab, index){
+    tab.addEventListener('click', function(){ selectTab(tab, false); });
+    tab.addEventListener('keydown', function(ev){
+      var next = null;
+      if(ev.key === 'ArrowRight') next = tabs[(index + 1) % tabs.length];
+      else if(ev.key === 'ArrowLeft') next = tabs[(index - 1 + tabs.length) % tabs.length];
+      else if(ev.key === 'Home') next = tabs[0];
+      else if(ev.key === 'End') next = tabs[tabs.length - 1];
+      if(next){ ev.preventDefault(); selectTab(next, true); }
+    });
+  });
+  $('copy-code').addEventListener('click', function(){
+    var btn = this;
+    var panel = document.querySelector('.tab-panel:not(.hidden) code');
+    if(!panel) return;
+    var text = panel.textContent.replace(/^\n+|\s+$/g, '');
+    copyText(text).then(function(ok){
+      if(!ok){ showToast('Could not copy automatically. Select and copy manually.'); return; }
+      flashCopied(btn, 'Copied');
+      showToast('Code example copied');
+    });
+  });
+
+  // Public status hint.
+  function setStatus(kind, label, hint){
+    var pill = $('status-pill');
+    if(!pill) return;
+    pill.classList.remove('unknown', 'ok', 'degraded');
+    pill.classList.add(kind === 'ok' ? 'ok' : kind === 'degraded' ? 'degraded' : 'unknown');
+    var statusText = $('status-text'); if(statusText) statusText.textContent = label;
+    var statusHint = $('status-hint'); if(statusHint) statusHint.textContent = hint;
+  }
+  var statusInFlight = false;
+  function renderStatus(d){
+    var provider = d && d.provider ? d.provider : {};
+    var hint = typeof provider.hint === 'string' && provider.hint ? provider.hint : '';
+    if(provider.status === 'ok') setStatus('ok', 'Operational', hint || 'The most recent request succeeded.');
+    else if(provider.status === 'degraded') setStatus('degraded', 'Degraded', hint || 'The most recent request failed.');
+    else setStatus('unknown', 'Status unknown', hint || 'No request status is available yet.');
+  }
+  function refreshStatus(){
+    if(statusInFlight) return;
+    if(typeof fetch !== 'function'){
+      setStatus('unknown', 'Status unavailable', 'This browser cannot reach the gateway status endpoint.');
+      return;
+    }
+    statusInFlight = true;
+    var ctrl = ('AbortController' in window) ? new AbortController() : null;
+    var abortTimer = ctrl ? setTimeout(function(){ ctrl.abort(); }, 8000) : null;
+    function done(){ statusInFlight = false; if(abortTimer) clearTimeout(abortTimer); }
+    fetch('/status', { headers: { 'Accept': 'application/json' }, cache: 'no-store', signal: ctrl ? ctrl.signal : undefined })
+      .then(function(r){ if(!r.ok) throw new Error('status'); return r.json(); })
+      .then(renderStatus)
+      .catch(function(){
+        setStatus('unknown', 'Status unavailable', 'Could not reach the gateway status endpoint.');
+      })
+      .then(done);
+  }
+  refreshStatus();
+
+  // Live status updates over WebSocket (auto-reconnect).
+  (function(){
+    if(!('WebSocket' in window)) return;
+    var ws = null, retry = 0, retryTimer = null, pingTimer = null, everConnected = false, liveTimer = null;
+    function liveStatus(){
+      clearTimeout(liveTimer);
+      liveTimer = setTimeout(function(){ if(!document.hidden) refreshStatus(); }, 120);
+    }
+    function schedule(){
+      clearTimeout(retryTimer);
+      var delay = Math.min(15000, 1000 * Math.pow(2, Math.min(retry, 4)));
+      retry++;
+      retryTimer = setTimeout(function(){ if(!document.hidden) connect(); }, delay);
+    }
+    function connect(){
+      if(ws && (ws.readyState === 0 || ws.readyState === 1)) return;
+      var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      var sock;
+      try { sock = new WebSocket(proto + '//' + location.host + '/realtime'); }
+      catch(e){ schedule(); return; }
+      ws = sock;
+      sock.onopen = function(){
+        retry = 0;
+        clearInterval(pingTimer);
+        pingTimer = setInterval(function(){
+          if(ws && ws.readyState === 1){ try { ws.send(JSON.stringify({ type: 'ping' })); } catch(e){} }
+        }, 30000);
+        if(everConnected) liveStatus();
+        everConnected = true;
+      };
+      sock.onmessage = function(ev){
+        var m = null;
+        try { m = JSON.parse(ev.data); } catch(e){ return; }
+        if(!m || m.type !== 'status') return;
+        if(m.data) renderStatus(m.data);
+        else liveStatus();
+      };
+      sock.onclose = function(){
+        if(ws !== sock) return;
+        ws = null;
+        clearInterval(pingTimer);
+        schedule();
+      };
+      sock.onerror = function(){ try { sock.close(); } catch(e){} };
+    }
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden) return;
+      refreshStatus();
+      if(!ws || ws.readyState > 1){ retry = 0; connect(); }
+    });
+    window.addEventListener('online', function(){ retry = 0; connect(); });
+    connect();
+  })();
+
+  // Typewriter headline: frame-synced timing (no timer drift), paused when hidden, offscreen, or reduced-motion.
+  (function(){
+    var typed = $('typed-text');
+    if(!typed) return;
+    var phrases = ['every LLM call.', 'every chat reply.', 'every AI request.', 'every API call.', 'every model call.'];
+    var caret = document.querySelector('.caret');
+    var TYPE_MS = 58, DELETE_MS = 28, HOLD_MS = 2300, GAP_MS = 340;
+    var phraseIndex = 0, charIndex = phrases[0].length;
+    var phase = 'hold';
+    var acc = 0, lastTs = 0, rafId = 0, typingClass = false;
+    var inView = true;
+
+    function setTyping(active){
+      active = !!active;
+      if(typingClass === active) return;
+      typingClass = active;
+      if(caret) caret.classList.toggle('is-typing', active);
+    }
+    function frame(now){
+      rafId = 0;
+      if(!inView || document.hidden){ setTyping(false); return; }
+      if(prefersReducedMotion()){ resetStatic(); return; }
+      if(!lastTs){ lastTs = now; rafId = requestAnimationFrame(frame); return; }
+      var dt = now - lastTs;
+      lastTs = now;
+      if(dt > 100) dt = 100;
+      acc += dt;
+      var phrase = phrases[phraseIndex];
+      var changed = false, guard = 0;
+      while(guard++ < 4){
+        if(phase === 'hold'){
+          if(acc < HOLD_MS) break;
+          acc = 0; phase = 'delete'; setTyping(true);
+        } else if(phase === 'delete'){
+          if(acc < DELETE_MS) break;
+          acc -= DELETE_MS;
+          if(charIndex > 0) charIndex--;
+          changed = true;
+          if(charIndex === 0){
+            acc = 0; phase = 'gap'; setTyping(false);
+            break;
+          }
+        } else if(phase === 'gap'){
+          if(acc < GAP_MS) break;
+          acc = 0; phraseIndex = (phraseIndex + 1) % phrases.length;
+          phrase = phrases[phraseIndex]; phase = 'type'; setTyping(true);
+        } else {
+          if(acc < TYPE_MS) break;
+          acc -= TYPE_MS;
+          if(charIndex < phrase.length) charIndex++;
+          changed = true;
+          if(charIndex >= phrase.length){
+            acc = 0; phase = 'hold'; setTyping(false);
+            break;
+          }
+        }
+      }
+      if(changed) typed.textContent = phrase.slice(0, charIndex);
+      rafId = requestAnimationFrame(frame);
+    }
+    function stop(){
+      if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+      lastTs = 0;
+      setTyping(false);
+    }
+    function shouldRun(){ return inView && !document.hidden && !prefersReducedMotion(); }
+    function sync(){
+      if(!shouldRun()){
+        if(prefersReducedMotion()) resetStatic();
+        else stop();
+        return;
+      }
+      if(!rafId){ lastTs = 0; acc = 0; rafId = requestAnimationFrame(frame); }
+    }
+    function resetStatic(){
+      stop();
+      phraseIndex = 0; charIndex = phrases[0].length; phase = 'hold'; acc = 0;
+      if(typed.textContent !== phrases[0]) typed.textContent = phrases[0];
+    }
+    document.addEventListener('visibilitychange', sync);
+    if(reduceMotionQuery){
+      var onMotionPref = function(){
+        if(prefersReducedMotion()) resetStatic();
+        else sync();
+      };
+      if(reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener('change', onMotionPref);
+      else if(reduceMotionQuery.addListener) reduceMotionQuery.addListener(onMotionPref);
+    }
+    if('IntersectionObserver' in window){
+      try {
+        new IntersectionObserver(function(entries){
+          inView = entries.length ? entries[entries.length - 1].isIntersecting : true;
+          sync();
+        }, { threshold: 0 }).observe(typed);
+      } catch(e) {}
+    }
+    if(prefersReducedMotion()) resetStatic();
+    else sync();
+  })();
+
+  // Scroll reveal motion.
+  (function(){
+    if(!('IntersectionObserver' in window) || prefersReducedMotion() || !root.classList.contains('js')) return;
+    var groups = [
+      { sel: '.section-head', step: 0 },
+      { sel: '.feature-card', step: 70 },
+      { sel: '.api-panel', step: 0 },
+      { sel: '.api-foot', step: 0, delay: 100 },
+      { sel: '.steps li', step: 90 },
+      { sel: '.quick-note', step: 0, delay: 120 },
+      { sel: '.quick-links', step: 0, delay: 180 },
+      { sel: '.code-window', step: 0, delay: 100, dir: 'right' },
+      { sel: '.faq-item', step: 55 },
+      { sel: '.cta-band', step: 0 }
+    ];
+    var pending = [];
+    groups.forEach(function(group){
+      var nodes = document.querySelectorAll(group.sel);
+      Array.prototype.forEach.call(nodes, function(el, i){
+        el.setAttribute('data-reveal', group.dir || 'up');
+        var delay = (group.delay || 0) + i * (group.step || 0);
+        if(delay) el.style.setProperty('--reveal-delay', delay + 'ms');
+        pending.push(el);
+      });
+    });
+    if(!pending.length) return;
+    function finish(el){
+      el.classList.remove('is-revealed');
+      el.removeAttribute('data-reveal');
+      el.style.removeProperty('--reveal-delay');
+    }
+    try {
+      var io = new IntersectionObserver(function(entries){
+        entries.forEach(function(entry){
+          if(!entry.isIntersecting) return;
+          var el = entry.target;
+          io.unobserve(el);
+          el.classList.add('is-revealed');
+          var delay = parseFloat(el.style.getPropertyValue('--reveal-delay')) || 0;
+          setTimeout(function(){ finish(el); }, delay + 900);
+        });
+      }, { rootMargin: '0px 0px -6% 0px', threshold: 0.08 });
+      pending.forEach(function(el){ io.observe(el); });
+      // Safeguard: reveal anything already near the viewport if the observer stays silent.
+      setTimeout(function(){
+        pending.forEach(function(el){
+          if(!el.hasAttribute('data-reveal') || el.classList.contains('is-revealed')) return;
+          var rect = el.getBoundingClientRect();
+          if(rect.top < window.innerHeight * 1.15 && rect.bottom > -40){
+            try { io.unobserve(el); } catch(e) {}
+            el.classList.add('is-revealed');
+            setTimeout(function(){ finish(el); }, 1000);
+          }
+        });
+      }, 4000);
+    } catch(err) {
+      pending.forEach(finish);
+    }
+  })();
+
+  // Cursor spotlight on feature cards (fine pointers only).
+  (function(){
+    if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
+    Array.prototype.forEach.call(document.querySelectorAll('.feature-card'), function(card){
+      var frame = 0, mx = 0, my = 0;
+      function apply(){
+        frame = 0;
+        card.style.setProperty('--mx', mx + 'px');
+        card.style.setProperty('--my', my + 'px');
+      }
+      card.addEventListener('pointermove', function(ev){
+        if(ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+        var rect = card.getBoundingClientRect();
+        mx = ev.clientX - rect.left;
+        my = ev.clientY - rect.top;
+        if(!frame) frame = requestAnimationFrame(apply);
+      });
+      card.addEventListener('pointerleave', function(){
+        if(frame){ cancelAnimationFrame(frame); frame = 0; }
+        card.style.removeProperty('--mx');
+        card.style.removeProperty('--my');
+      });
+    });
+  })();
+
+  // ASCII fluid field background: glyphs advected by a divergence-free flow.
+  (function(){
+    var canvas = $('ascii-field');
+    if(!canvas) return;
+    var ctx = null;
+    try { ctx = canvas.getContext('2d', { alpha: true }); } catch(e) {}
+    if(!ctx) return;
+
+    var RAMP = ' .:-~=+*#%@';
+    var CHARS = RAMP.length;
+    var MONO = '"JetBrains Mono","Cascadia Code","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace';
+    var CELL_RATIO = 0.8;
+    var STEP_MS = 1000 / 30;
+    var STEP_DT = 1 / 30;
+    var STEP_TOL = 2;
+    var DECAY_RATE = 0.42;
+    var MAX_INK = 1.3;
+    var TAU = Math.PI * 2;
+
+    // Traveling plane waves whose curl gives a smooth, divergence-free velocity field.
+    var FLOW = [
+      { lam: 760, ang: 18,  w:  0.34, sp: 36, ph: 0.0 },
+      { lam: 520, ang: -62, w: -0.46, sp: 26, ph: 1.7 },
+      { lam: 340, ang: 96,  w:  0.62, sp: 18, ph: 4.1 },
+      { lam: 980, ang: -22, w: -0.24, sp: 30, ph: 2.6 },
+      { lam: 210, ang: 138, w: -0.86, sp: 10, ph: 5.3 }
+    ];
+    var NF = FLOW.length;
+    var flowKx = new Float64Array(NF), flowKy = new Float64Array(NF);
+    var flowUx = new Float64Array(NF), flowUy = new Float64Array(NF);
+    var flowW = new Float64Array(NF), flowP = new Float64Array(NF);
+    for(var fi = 0; fi < NF; fi++){
+      var fl = FLOW[fi], ang = fl.ang * Math.PI / 180;
+      flowKx[fi] = Math.cos(ang) * TAU / fl.lam;
+      flowKy[fi] = Math.sin(ang) * TAU / fl.lam;
+      flowUx[fi] = Math.sin(ang) * fl.sp;
+      flowUy[fi] = -Math.cos(ang) * fl.sp;
+      flowW[fi] = fl.w;
+      flowP[fi] = fl.ph;
+    }
+    var flowCd = new Float64Array(NF), flowSd = new Float64Array(NF), flowSx = new Float64Array(NF);
+    // Rotation deltas for the three derived phase angles used by the ribbon warp (3 sin/cell instead of 5).
+    var w1Cd = 1, w1Sd = 0, w2Cd = 1, w2Sd = 0, w3Cd = 1, w3Sd = 0;
+
+    var W = 0, H = 0, dpr = 1, cw = 16, ch = 20, cols = 0, rows = 0;
+    var field = null, next = null;
+    var atlas = null, aw = 0, ah = 0, shown = null;
+    var splatX = null, splatY = null;
+    var emitters = [];
+    var simTime = 0, running = false, rafId = 0, lastFrame = 0, frameAcc = 0;
+    var reduced = prefersReducedMotion();
+    var finePointer = !!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches);
+    var pointer = { x: 0, y: 0, vx: 0, vy: 0, sx: 0, sy: 0, t: 0, inside: false, energy: 0, sigma: 46 };
+
+    function rand(seed){
+      return function(){
+        seed |= 0; seed = seed + 0x6D2B79F5 | 0;
+        var t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    function seedEmitters(){
+      var rng = rand(0x5eed1), count = W < 640 ? 7 : 13, minDim = Math.min(W, H);
+      emitters = [];
+      for(var i = 0; i < count; i++){
+        var sigma = Math.max(26, Math.min(76, minDim * (0.028 + rng() * 0.042)));
+        emitters.push({
+          cx: 0.5 + (rng() - 0.5) * 0.12, cy: 0.5 + (rng() - 0.5) * 0.12,
+          ax: 0.32 + rng() * 0.14, ay: 0.3 + rng() * 0.16,
+          wx: (rng() < 0.5 ? -1 : 1) * (0.07 + rng() * 0.1),
+          wy: (rng() < 0.5 ? -1 : 1) * (0.07 + rng() * 0.1),
+          px: rng() * TAU, py: rng() * TAU,
+          sigma: sigma, amp: 0.11 + rng() * 0.09
+        });
+      }
+    }
+
+    var INK_STOPS = [
+      [0.0, 96, 90, 216],
+      [0.38, 132, 116, 255],
+      [0.7, 130, 168, 255],
+      [1.0, 214, 230, 255]
+    ];
+    function inkColor(f){
+      for(var i = 1; i < INK_STOPS.length; i++){
+        if(f <= INK_STOPS[i][0]){
+          var a = INK_STOPS[i - 1], b = INK_STOPS[i], k = (f - a[0]) / (b[0] - a[0]);
+          return [
+            Math.round(a[1] + (b[1] - a[1]) * k),
+            Math.round(a[2] + (b[2] - a[2]) * k),
+            Math.round(a[3] + (b[3] - a[3]) * k)
+          ];
+        }
+      }
+      var last = INK_STOPS[INK_STOPS.length - 1];
+      return [last[1], last[2], last[3]];
+    }
+
+    // One glyph per ramp step, pre-rendered at its own ink colour and alpha.
+    function buildAtlas(){
+      atlas = document.createElement('canvas');
+      aw = Math.round(cw * dpr); ah = Math.round(ch * dpr);
+      atlas.width = aw * CHARS; atlas.height = ah;
+      var actx = atlas.getContext('2d');
+      if(!actx) return;
+      var fontPx = Math.max(11, Math.round(Math.round(cw * 0.9) * dpr));
+      actx.font = '600 ' + fontPx + 'px ' + MONO;
+      actx.textAlign = 'center';
+      actx.textBaseline = 'middle';
+      for(var ci = 1; ci < CHARS; ci++){
+        var f = (ci - 1) / (CHARS - 2);
+        var rgb = inkColor(f);
+        var alpha = 0.36 + 0.44 * Math.pow(f, 0.9);
+        actx.fillStyle = 'rgba(' + rgb[0] + ',' + rgb[1] + ',' + rgb[2] + ',' + alpha.toFixed(3) + ')';
+        actx.fillText(RAMP.charAt(ci), ci * aw + aw * 0.5, ah * 0.54);
+      }
+    }
+
+    function initField(){
+      field = new Float32Array(cols * rows);
+      next = new Float32Array(cols * rows);
+      shown = new Uint8Array(cols * rows);
+      splatX = new Float32Array(cols);
+      splatY = new Float32Array(rows);
+      for(var r = 0; r < rows; r++){
+        var y = (r + 0.5) * ch;
+        for(var c = 0; c < cols; c++){
+          var x = (c + 0.5) * cw;
+          var v = 0.1 + 0.055 * Math.sin(x * 0.0072 + Math.sin(y * 0.0061) * 1.6) * Math.cos(y * 0.0085 - x * 0.0021);
+          field[r * cols + c] = v > 0 ? v : 0;
+        }
+      }
+      simTime = 0;
+      seedEmitters();
+      for(var k = 0; k < 42; k++) step(1 / 30);
+    }
+
+    // Gaussian ink splat written into the next field. Separable x/y weights keep Math.exp out of the inner loop.
+    function splat(cx, cy, sigma, amount){
+      if(amount <= 0.0006) return;
+      var inv = 1 / (2 * sigma * sigma), rad = sigma * 2.7;
+      // Shrink the footprint when the peak add would fall under the threshold before reaching 2.7 sigma.
+      var reach = 2 * sigma * sigma * Math.log(amount / 0.0006);
+      if(reach < rad * rad) rad = reach > 0 ? Math.sqrt(reach) : 0;
+      var c0 = Math.max(0, Math.floor((cx - rad) / cw)), c1 = Math.min(cols - 1, Math.ceil((cx + rad) / cw));
+      var r0 = Math.max(0, Math.floor((cy - rad) / ch)), r1 = Math.min(rows - 1, Math.ceil((cy + rad) / ch));
+      if(c0 > c1 || r0 > r1) return;
+      var nc = c1 - c0 + 1, nr = r1 - r0 + 1;
+      for(var i = 0; i < nc; i++){
+        var dx = (c0 + i + 0.5) * cw - cx;
+        splatX[i] = Math.exp(-dx * dx * inv);
+      }
+      for(var j = 0; j < nr; j++){
+        var dy = (r0 + j + 0.5) * ch - cy;
+        splatY[j] = amount * Math.exp(-dy * dy * inv);
+      }
+      for(var r = r0, ry = 0; r <= r1; r++, ry++){
+        var ay = splatY[ry], base = r * cols;
+        for(var c = c0, cx2 = 0; c <= c1; c++, cx2++){
+          var add = ay * splatX[cx2];
+          if(add < 0.0006) continue;
+          var idx = base + c, nv = next[idx] + add;
+          next[idx] = nv > MAX_INK ? MAX_INK : nv;
+        }
+      }
+    }
+
+    function step(dt){
+      simTime += dt;
+      var t = simTime;
+      var decay = Math.exp(-DECAY_RATE * dt);
+      var pOn = pointer.inside && pointer.energy > 0.01;
+      var px = pointer.x, py = pointer.y, pE = pointer.energy;
+      var pvx = pointer.vx, pvy = pointer.vy;
+      var pR = Math.max(105, cw * 7), pInv2 = 1 / (2 * pR * pR), pLim = pR * 2.4, pLim2 = pLim * pLim;
+      var swirl = 155 * (0.3 + 0.7 * pE), drag = 0.3 * pE;
+      if(pOn){
+        pointer.energy *= Math.exp(-dt * 0.85);
+        pointer.vx *= Math.exp(-dt * 5.2);
+        pointer.vy *= Math.exp(-dt * 5.2);
+      } else if(!pointer.inside){
+        pointer.vx = 0; pointer.vy = 0;
+      }
+      // Unrolled 5-wave flow: phases and derived warp angles advance by fixed rotations, no per-cell trig for the flow.
+      var fx0 = flowKx[0], fx1 = flowKx[1], fx2 = flowKx[2], fx3 = flowKx[3], fx4 = flowKx[4];
+      var fy0 = flowKy[0], fy1 = flowKy[1], fy2 = flowKy[2], fy3 = flowKy[3], fy4 = flowKy[4];
+      var ux0 = flowUx[0], ux1 = flowUx[1], ux2 = flowUx[2], ux3 = flowUx[3], ux4 = flowUx[4];
+      var uy0 = flowUy[0], uy1 = flowUy[1], uy2 = flowUy[2], uy3 = flowUy[3], uy4 = flowUy[4];
+      var fw0 = flowW[0], fw1 = flowW[1], fw2 = flowW[2], fw3 = flowW[3], fw4 = flowW[4];
+      var fp0 = flowP[0], fp1 = flowP[1], fp2 = flowP[2], fp3 = flowP[3], fp4 = flowP[4];
+      var sx0 = flowSx[0], sx1 = flowSx[1], sx2 = flowSx[2], sx3 = flowSx[3], sx4 = flowSx[4];
+      var cd0 = flowCd[0], sd0 = flowSd[0], cd1 = flowCd[1], sd1 = flowSd[1], cd2 = flowCd[2], sd2 = flowSd[2];
+      var cd3 = flowCd[3], sd3 = flowSd[3], cd4 = flowCd[4], sd4 = flowSd[4];
+      var rot1c = w1Cd, rot1s = w1Sd, rot2c = w2Cd, rot2s = w2Sd, rot3c = w3Cd, rot3s = w3Sd;
+      var stepX = dt / cw, stepY = dt / ch, halfCw = 0.5 * cw;
+      var colsF = cols - 1, rowsF = rows - 1;
+      var i = 0;
+      for(var r = 0; r < rows; r++){
+        var y = (r + 0.5) * ch;
+        var ph0 = fy0 * y + fw0 * t + fp0 + fx0 * halfCw;
+        var ph1 = fy1 * y + fw1 * t + fp1 + fx1 * halfCw;
+        var ph2 = fy2 * y + fw2 * t + fp2 + fx2 * halfCw;
+        var ph3 = fy3 * y + fw3 * t + fp3 + fx3 * halfCw;
+        var ph4 = fy4 * y + fw4 * t + fp4 + fx4 * halfCw;
+        var c0 = Math.cos(ph0), s0 = Math.sin(ph0);
+        var c1 = Math.cos(ph1), s1 = Math.sin(ph1);
+        var c2 = Math.cos(ph2), s2 = Math.sin(ph2);
+        var c3 = Math.cos(ph3), s3 = Math.sin(ph3);
+        var c4 = Math.cos(ph4), s4 = Math.sin(ph4);
+        var w1p = 0.7 * ph1 + 1.2, w2p = 0.7 * ph2 + 1.4, w3p = 0.9 * ph3 + 1.0;
+        var r1c = Math.cos(w1p), r1s = Math.sin(w1p);
+        var r2c = Math.cos(w2p), r2s = Math.sin(w2p);
+        var r3c = Math.cos(w3p), r3s = Math.sin(w3p);
+        var rowY = y - py, rowX = halfCw - px;
+        for(var c = 0; c < cols; c++, i++){
+          var u = c0 * ux0 + c1 * ux1 + c2 * ux2 + c3 * ux3 + c4 * ux4;
+          var v = c0 * uy0 + c1 * uy1 + c2 * uy2 + c3 * uy3 + c4 * uy4;
+          // Moving, warped ribbons of ink keep the whole field populated.
+          var warpA = Math.sin(ph1 * 0.85 + 0.6 * r3s);
+          var b1 = 0.5 + 0.5 * Math.sin(ph0 + 1.3 * warpA + 0.45 * r2s);
+          var b2 = 0.5 + 0.5 * Math.sin(ph2 * 0.5 + 0.7 * ph3 + 1.1 * r1s);
+          var src = 0.04 + 0.24 * b1 * b1 + 0.12 * b2 * b2 * b2;
+          if(pOn){
+            var dx = c * cw + rowX, dy = rowY, d2 = dx * dx + dy * dy;
+            if(d2 < pLim2){
+              var fall = Math.exp(-d2 * pInv2);
+              u += fall * (-dy * swirl / pR + pvx * drag);
+              v += fall * (dx * swirl / pR + pvy * drag);
+            }
+          }
+          // Semi-Lagrangian backtrace with bilinear sampling (open edges).
+          // Cell centers sit at c and r in grid space, so no per-cell divide/multiply is needed here.
+          var gx = c - u * stepX;
+          var gy = r - v * stepY;
+          var val = 0;
+          if(gx >= 0 && gx <= colsF && gy >= 0 && gy <= rowsF){
+            var x0 = gx | 0, y0 = gy | 0;
+            var x1 = x0 + 1 < cols ? x0 + 1 : x0;
+            var y1 = y0 + 1 < rows ? y0 + 1 : y0;
+            var fx = gx - x0, fy = gy - y0;
+            var row0 = y0 * cols, row1 = y1 * cols;
+            var i0 = row0 + x0, i1 = row1 + x0;
+            var top = field[i0] + (field[row0 + x1] - field[i0]) * fx;
+            var bot = field[i1] + (field[row1 + x1] - field[i1]) * fx;
+            val = top + (bot - top) * fy;
+          }
+          next[i] = val * decay + dt * src;
+          // Advance phases and warp rotations for the next cell.
+          ph0 += sx0; ph1 += sx1; ph2 += sx2; ph3 += sx3; ph4 += sx4;
+          var tmp0;
+          tmp0 = c0 * cd0 - s0 * sd0; s0 = s0 * cd0 + c0 * sd0; c0 = tmp0;
+          tmp0 = c1 * cd1 - s1 * sd1; s1 = s1 * cd1 + c1 * sd1; c1 = tmp0;
+          tmp0 = c2 * cd2 - s2 * sd2; s2 = s2 * cd2 + c2 * sd2; c2 = tmp0;
+          tmp0 = c3 * cd3 - s3 * sd3; s3 = s3 * cd3 + c3 * sd3; c3 = tmp0;
+          tmp0 = c4 * cd4 - s4 * sd4; s4 = s4 * cd4 + c4 * sd4; c4 = tmp0;
+          tmp0 = r1c * rot1c - r1s * rot1s; r1s = r1s * rot1c + r1c * rot1s; r1c = tmp0;
+          tmp0 = r2c * rot2c - r2s * rot2s; r2s = r2s * rot2c + r2c * rot2s; r2c = tmp0;
+          tmp0 = r3c * rot3c - r3s * rot3s; r3s = r3s * rot3c + r3c * rot3s; r3c = tmp0;
+        }
+      }
+      for(var e = 0; e < emitters.length; e++){
+        var em = emitters[e];
+        var ex = (em.cx + em.ax * Math.sin(em.wx * t + em.px)) * W;
+        var ey = (em.cy + em.ay * Math.sin(em.wy * t + em.py)) * H;
+        splat(ex, ey, em.sigma, em.amp * dt);
+      }
+      if(pointer.inside){
+        var speed = Math.sqrt(pvx * pvx + pvy * pvy);
+        var ink = (0.12 + 0.16 * pE + 1.5 * Math.min(1, speed / 650)) * dt;
+        splat(px, py, pointer.sigma, ink);
+      }
+      var tmp = field; field = next; next = tmp;
+    }
+
+    // Incremental renderer: only cells whose glyph changed are cleared and redrawn.
+    function render(force){
+      if(!field || !atlas || !aw) return;
+      if(force){
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        shown.fill(0);
+      }
+      var cwD = cw * dpr, chD = ch * dpr;
+      var i = 0;
+      for(var r = 0; r < rows; r++){
+        var dy = r * chD;
+        for(var c = 0; c < cols; c++, i++){
+          var b = field[i];
+          var ci = b >= 1 ? CHARS - 1 : b <= 0 ? 0 : (b * CHARS) | 0;
+          var prev = shown[i];
+          if(prev === ci) continue;
+          shown[i] = ci;
+          var dx = c * cwD;
+          if(prev > 0) ctx.clearRect(dx, dy, cwD, chD);
+          if(ci > 0) ctx.drawImage(atlas, ci * aw, 0, aw, ah, dx, dy, aw, ah);
+        }
+      }
+    }
+
+    function setup(){
+      W = Math.max(1, document.documentElement.clientWidth || window.innerWidth || 1);
+      H = Math.max(1, document.documentElement.clientHeight || window.innerHeight || 1);
+      var area = W * H;
+      var target = Math.max(800, Math.min(3200, area / (W < 640 ? 360 : 290)));
+      cw = Math.max(11, Math.round(Math.sqrt(area / target * CELL_RATIO)));
+      ch = Math.max(14, Math.round(cw / CELL_RATIO));
+      var rawDpr = window.devicePixelRatio || 1;
+      dpr = rawDpr >= 1.75 ? 2 : rawDpr >= 1.25 ? 1.5 : 1;
+      if((!finePointer || W < 640) && dpr > 1.5) dpr = 1.5;
+      if(area * dpr * dpr > 3.2e6 && dpr > 1.5) dpr = 1.5;
+      if(area * dpr * dpr > 16e6) dpr = 1;
+      if(dpr === 1.5){
+        if(cw & 1) cw++;
+        if(ch & 1) ch++;
+      }
+      cols = Math.ceil(W / cw);
+      rows = Math.ceil(H / ch);
+      // Flow step deltas depend only on cell width, so precompute them once per resize.
+      for(var fs = 0; fs < NF; fs++){
+        var fstep = flowKx[fs] * cw;
+        flowSx[fs] = fstep;
+        flowCd[fs] = Math.cos(fstep);
+        flowSd[fs] = Math.sin(fstep);
+      }
+      var rd1 = 0.7 * flowKx[1] * cw, rd2 = 0.7 * flowKx[2] * cw, rd3 = 0.9 * flowKx[3] * cw;
+      w1Cd = Math.cos(rd1); w1Sd = Math.sin(rd1);
+      w2Cd = Math.cos(rd2); w2Sd = Math.sin(rd2);
+      w3Cd = Math.cos(rd3); w3Sd = Math.sin(rd3);
+      canvas.width = Math.max(1, Math.round(W * dpr));
+      canvas.height = Math.max(1, Math.round(H * dpr));
+      pointer.sigma = Math.max(30, cw * 3.2);
+      buildAtlas();
+      initField();
+      render(true);
+      if(!canvas.classList.contains('is-ready')) canvas.classList.add('is-ready');
+      lastFrame = 0;
+      frameAcc = 0;
+    }
+
+    function frame(now){
+      rafId = 0;
+      if(!running || !field) return;
+      if(reduced || prefersReducedMotion()){
+        reduced = true;
+        stop();
+        render();
+        return;
+      }
+      rafId = requestAnimationFrame(frame);
+      if(!lastFrame){ lastFrame = now; frameAcc = 0; return; }
+      var elapsed = now - lastFrame;
+      lastFrame = now;
+      if(elapsed > 200) elapsed = 200;
+      frameAcc += elapsed;
+      // Fixed 30 Hz simulation steps: smooth frame pacing without speeding up or slowing down after dropped frames.
+      var threshold = STEP_MS - STEP_TOL;
+      if(frameAcc < threshold) return;
+      var steps = 0;
+      while(frameAcc >= threshold && steps < 2){
+        frameAcc -= STEP_MS;
+        step(STEP_DT);
+        steps++;
+      }
+      if(frameAcc > STEP_MS) frameAcc = 0;
+      if(steps) render();
+    }
+    function start(){
+      if(running || reduced || !booted) return;
+      running = true;
+      lastFrame = 0;
+      frameAcc = 0;
+      if(!rafId) rafId = requestAnimationFrame(frame);
+    }
+    function stop(){
+      running = false;
+      if(rafId){ cancelAnimationFrame(rafId); rafId = 0; }
+    }
+
+    if(finePointer){
+      window.addEventListener('pointermove', function(ev){
+        if(ev.pointerType === 'touch') return;
+        var now = ev.timeStamp || (window.performance && performance.now ? performance.now() : Date.now());
+        var elapsed = (now - pointer.t) / 1000;
+        if(pointer.inside && elapsed > 0.004 && elapsed < 0.2){
+          var rvx = (ev.clientX - pointer.sx) / elapsed, rvy = (ev.clientY - pointer.sy) / elapsed;
+          if(rvx > 2400) rvx = 2400; else if(rvx < -2400) rvx = -2400;
+          if(rvy > 2400) rvy = 2400; else if(rvy < -2400) rvy = -2400;
+          pointer.vx += (rvx - pointer.vx) * 0.32;
+          pointer.vy += (rvy - pointer.vy) * 0.32;
+        }
+        pointer.sx = ev.clientX; pointer.sy = ev.clientY; pointer.t = now;
+        pointer.x = ev.clientX; pointer.y = ev.clientY;
+        pointer.inside = true;
+        pointer.energy = 1;
+      }, { passive: true });
+      var leave = function(){
+        pointer.inside = false; pointer.energy = 0; pointer.vx = 0; pointer.vy = 0;
+      };
+      document.documentElement.addEventListener('pointerleave', leave);
+      window.addEventListener('blur', leave);
+    }
+
+    if(reduceMotionQuery){
+      var onMotionPref = function(){
+        reduced = prefersReducedMotion();
+        if(reduced){ stop(); render(); }
+        else if(booted) start();
+      };
+      if(reduceMotionQuery.addEventListener) reduceMotionQuery.addEventListener('change', onMotionPref);
+      else if(reduceMotionQuery.addListener) reduceMotionQuery.addListener(onMotionPref);
+    }
+
+    var resizeTimer = 0;
+    function onResize(){
+      var nw = document.documentElement.clientWidth || window.innerWidth || 1;
+      var nh = document.documentElement.clientHeight || window.innerHeight || 1;
+      if(nw === W && Math.abs(nh - H) < 160) return;
+      if(resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(function(){
+        resizeTimer = 0;
+        if(!booted) return;
+        var wasRunning = running;
+        stop();
+        setup();
+        if(wasRunning) start();
+      }, 160);
+    }
+    window.addEventListener('resize', onResize, { passive: true });
+    window.addEventListener('orientationchange', onResize, { passive: true });
+    document.addEventListener('visibilitychange', function(){
+      if(document.hidden) stop();
+      else if(booted && !reduced) start();
+    });
+
+    var booted = false;
+    function boot(){
+      if(booted) return;
+      booted = true;
+      setup();
+      if(!reduced && !document.hidden) start();
+    }
+    if('requestIdleCallback' in window) requestIdleCallback(boot, { timeout: 900 });
+    else setTimeout(boot, 120);
+  })();
+
+  // Mouse tracking: trailing spotlight, hero parallax, console spotlight.
+  (function(){
+    if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
+    var glow = $('cursor-glow');
+    var hero = document.querySelector('.hero');
+    var consoleEl = document.querySelector('.console');
+    var targetX = window.innerWidth / 2, targetY = window.innerHeight * 0.3;
+    var curX = targetX, curY = targetY;
+    var glowFrame = 0, primed = false;
+
+    function renderGlow(){
+      glowFrame = 0;
+      curX += (targetX - curX) * 0.14;
+      curY += (targetY - curY) * 0.14;
+      glow.style.transform = 'translate3d(' + curX.toFixed(1) + 'px,' + curY.toFixed(1) + 'px,0)';
+      if(Math.abs(targetX - curX) > 0.4 || Math.abs(targetY - curY) > 0.4){
+        glowFrame = requestAnimationFrame(renderGlow);
+      }
+    }
+    if(glow){
+      window.addEventListener('pointermove', function(ev){
+        if(ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+        targetX = ev.clientX;
+        targetY = ev.clientY;
+        if(!primed){
+          primed = true;
+          curX = targetX;
+          curY = targetY;
+          glow.classList.add('is-active');
+        }
+        if(!glowFrame) glowFrame = requestAnimationFrame(renderGlow);
+      }, { passive: true });
+      document.documentElement.addEventListener('mouseleave', function(){
+        glow.classList.remove('is-active');
+        primed = false;
+      });
+      window.addEventListener('blur', function(){
+        glow.classList.remove('is-active');
+        primed = false;
+      });
+    }
+
+    if(hero){
+      var heroFrame = 0, hx = 0, hy = 0;
+      function applyHero(){
+        heroFrame = 0;
+        hero.style.setProperty('--px', hx.toFixed(3));
+        hero.style.setProperty('--py', hy.toFixed(3));
+      }
+      hero.addEventListener('pointermove', function(ev){
+        if(ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+        var rect = hero.getBoundingClientRect();
+        if(!rect.width || !rect.height) return;
+        hx = Math.max(-1, Math.min(1, ((ev.clientX - rect.left) / rect.width) * 2 - 1));
+        hy = Math.max(-1, Math.min(1, ((ev.clientY - rect.top) / rect.height) * 2 - 1));
+        if(!heroFrame) heroFrame = requestAnimationFrame(applyHero);
+      }, { passive: true });
+      hero.addEventListener('pointerleave', function(){
+        hx = 0; hy = 0;
+        if(!heroFrame) heroFrame = requestAnimationFrame(applyHero);
+      });
+    }
+
+    if(consoleEl){
+      var consoleFrame = 0, cx = 0, cy = 0;
+      function applyConsole(){
+        consoleFrame = 0;
+        consoleEl.style.setProperty('--cx', cx + 'px');
+        consoleEl.style.setProperty('--cy', cy + 'px');
+      }
+      consoleEl.addEventListener('pointermove', function(ev){
+        if(ev.pointerType && ev.pointerType !== 'mouse' && ev.pointerType !== 'pen') return;
+        var rect = consoleEl.getBoundingClientRect();
+        cx = ev.clientX - rect.left;
+        cy = ev.clientY - rect.top;
+        if(!consoleFrame) consoleFrame = requestAnimationFrame(applyConsole);
+      }, { passive: true });
+      consoleEl.addEventListener('pointerleave', function(){
+        if(consoleFrame){ cancelAnimationFrame(consoleFrame); consoleFrame = 0; }
+        consoleEl.style.removeProperty('--cx');
+        consoleEl.style.removeProperty('--cy');
+      });
+    }
+  })();
+
+  // Console parallax tilt (fine pointers, motion allowed).
+  (function(){
+    var stage = document.querySelector('.console-stage');
+    if(!stage || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
+    var el = stage.querySelector('.console');
+    if(!el) return;
+    var raf = 0, nx = 0, ny = 0, active = false;
+    function apply(){
+      raf = 0;
+      el.style.setProperty('--tilt-x', (-ny * 2.6).toFixed(3) + 'deg');
+      el.style.setProperty('--tilt-y', (nx * 3.2).toFixed(3) + 'deg');
+    }
+    stage.addEventListener('pointermove', function(ev){
+      var r = stage.getBoundingClientRect();
+      nx = Math.max(-1, Math.min(1, ((ev.clientX - r.left) / r.width) * 2 - 1));
+      ny = Math.max(-1, Math.min(1, ((ev.clientY - r.top) / r.height) * 2 - 1));
+      active = true;
+      if(!raf) raf = requestAnimationFrame(apply);
+    });
+    stage.addEventListener('pointerleave', function(){
+      if(!active) return;
+      active = false;
+      el.style.setProperty('--tilt-x', '0deg');
+      el.style.setProperty('--tilt-y', '0deg');
+    });
+  })();
+
+  // Aurora mesh reacts subtly to the pointer.
+  (function(){
+    var mesh = document.querySelector('.aurora-mesh');
+    if(!mesh || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
+    var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
+    function tick(){
+      raf = 0;
+      cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
+      var nx = (cx / (window.innerWidth || 1)) * 2 - 1;
+      var ny = (cy / (window.innerHeight || 1)) * 2 - 1;
+      mesh.style.transform = 'translate3d(' + (nx * 18).toFixed(1) + 'px,' + (ny * 14).toFixed(1) + 'px,0)';
+      if(Math.abs(tx - cx) > 0.5 || Math.abs(ty - cy) > 0.5) raf = requestAnimationFrame(tick);
+    }
+    window.addEventListener('pointermove', function(ev){
+      tx = ev.clientX; ty = ev.clientY;
+      if(!raf) raf = requestAnimationFrame(tick);
+    }, { passive: true });
+  })();
+
+  // Scroll progress bar + elevated header.
+  (function(){
+    var bar = $('scroll-progress');
+    var topbar = document.querySelector('.topbar');
+    var ticking = false;
+    function update(){
+      ticking = false;
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var y = window.scrollY || window.pageYOffset || 0;
+      var progress = max > 0 ? Math.min(1, Math.max(0, y / max)) : 0;
+      if(bar){
+        bar.style.transform = 'scaleX(' + progress.toFixed(4) + ')';
+        bar.classList.toggle('is-visible', y > 4);
+      }
+      if(topbar) topbar.classList.toggle('is-scrolled', y > 8);
+    }
+    function request(){
+      if(!ticking){ ticking = true; requestAnimationFrame(update); }
+    }
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request, { passive: true });
+    update();
+  })();
+
+  // Topbar scroll-spy: highlight the section currently in view and keep it visible in the mobile nav row.
+  (function(){
+    var nav = document.querySelector('.nav');
+    if(!nav) return;
+    var items = [];
+    Array.prototype.forEach.call(nav.querySelectorAll('a[href^="#"]'), function(a){
+      var el = document.getElementById((a.getAttribute('href') || '').slice(1));
+      if(el) items.push({ a: a, el: el });
+    });
+    if(!items.length) return;
+    var current = null;
+    var ticking = false;
+    function pick(){
+      ticking = false;
+      var best = null;
+      for(var i = 0; i < items.length; i++){
+        if(items[i].el.getBoundingClientRect().top <= 132) best = items[i];
+      }
+      var id = best ? best.a.getAttribute('href').slice(1) : '';
+      if(id === current) return;
+      current = id;
+      items.forEach(function(it){ it.a.classList.toggle('is-active', it.a.getAttribute('href') === '#' + current); });
+      var active = current ? nav.querySelector('a.is-active') : null;
+      if(active && nav.scrollWidth > nav.clientWidth + 1){
+        var target = active.offsetLeft - (nav.clientWidth - active.offsetWidth) / 2;
+        if(Math.abs(nav.scrollLeft - target) > 8) nav.scrollLeft = target;
+      }
+    }
+    function requestSpy(){ if(!ticking){ ticking = true; requestAnimationFrame(pick); } }
+    window.addEventListener('scroll', requestSpy, { passive: true });
+    window.addEventListener('resize', requestSpy, { passive: true });
+    pick();
+  })();
+})();
+</script>
+</body>
+</html>

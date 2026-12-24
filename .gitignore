@@ -1,0 +1,12 @@
+# Local secrets & editor config
+opencode.json
+
+# Backups / archives
+*.zip
+
+# Dependencies & build artifacts
+node_modules/
+.wrangler/
+.env
+.dev.vars
+.DS_Store

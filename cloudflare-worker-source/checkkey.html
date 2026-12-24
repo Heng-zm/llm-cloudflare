@@ -1,0 +1,1198 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LLM Gateway · Check Key</title>
+<meta name="description" content="Check your LLM Gateway client key: verify it, see its rate limit and monthly token budget, and inspect only that key's API usage live.">
+<meta name="theme-color" content="#0b0d12">
+<meta property="og:title" content="LLM Gateway · Check Key">
+<meta property="og:description" content="Verify a client key, see its limits and monthly budget, and inspect only that key's usage — live.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/checkkey">
+<meta property="og:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="LLM Gateway — one secure endpoint for every LLM call">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="LLM Gateway · Check Key">
+<meta name="twitter:description" content="Verify a client key, see its limits and monthly budget, and inspect only that key's usage — live.">
+<meta name="twitter:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='%23fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#0b0d12;
+  --surface:#12151d;
+  --surface-2:#171b25;
+  --ink:#e9ebf3;
+  --ink-soft:#b6bccb;
+  --muted:#858da3;
+  --line:#232836;
+  --line-soft:#1b202c;
+  --line-strong:#343b4d;
+  --accent:#8b7cff;
+  --accent-soft:#1d1b36;
+  --accent-line:#37326b;
+  --accent-ink:#b9afff;
+  --ok:#34d399;
+  --ok-ink:#6ee7b7;
+  --warn:#fbbf24;
+  --warn-ink:#fcd34d;
+  --bad:#f87171;
+  --bad-ink:#fca5a5;
+  --mono:"JetBrains Mono","Cascadia Code","SFMono-Regular",Menlo,Consolas,"Liberation Mono",monospace;
+  --sans:"Inter","Segoe UI Variable Display","Segoe UI Variable Text","Avenir Next","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;min-height:100vh;background:var(--bg);color:var(--ink);position:relative;
+  font:14px/1.65 var(--sans);-webkit-font-smoothing:antialiased;
+  -webkit-text-size-adjust:100%;text-size-adjust:100%;
+}
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(46% 34% at 88% -6%,rgba(109,94,252,.18),transparent 70%),
+    radial-gradient(34% 28% at 0% 2%,rgba(56,189,248,.07),transparent 70%);
+}
+a{color:var(--accent-ink);text-underline-offset:3px}
+a:hover{color:#fff}
+button{font-family:inherit}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+::selection{background:rgba(139,124,255,.35)}
+.hidden{display:none!important}
+
+/* Header */
+.topbar{
+  position:sticky;top:0;z-index:50;border-bottom:1px solid var(--line);
+  background:rgba(11,13,18,.86);backdrop-filter:saturate(1.4) blur(14px);-webkit-backdrop-filter:saturate(1.4) blur(14px);
+}
+.topbar-inner{max-width:1120px;margin:0 auto;padding:13px 28px;display:flex;align-items:center;gap:20px}
+.brand{display:flex;align-items:center;gap:10px;min-width:0;text-decoration:none;color:var(--ink);flex:none}
+.brand-icon{
+  width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;
+  background:linear-gradient(140deg,#8b7cff,#5b46e8);color:#fff;font-size:13.5px;font-weight:700;
+  box-shadow:0 6px 14px -6px rgba(109,94,252,.55),inset 0 1px 0 rgba(255,255,255,.28);
+}
+.brand-name{font-size:15px;font-weight:700;letter-spacing:-.02em;white-space:nowrap}
+.tag{
+  font-size:10.5px;font-weight:600;letter-spacing:.02em;color:var(--muted);
+  background:var(--surface);border:1px solid var(--line);padding:2px 8px;border-radius:999px;white-space:nowrap;
+}
+.nav{display:flex;align-items:center;gap:2px;margin-left:auto;min-width:0}
+.nav a{
+  color:var(--ink-soft);text-decoration:none;font-size:13px;font-weight:550;white-space:nowrap;
+  border-radius:8px;padding:8px 12px;transition:background .15s,color .15s;
+}
+.nav a:hover,.nav a[aria-current="page"]{background:var(--surface-2);color:var(--ink)}
+
+main{max-width:1120px;margin:0 auto;padding:0 28px 56px}
+
+/* Hero */
+.page-hero{position:relative;isolation:isolate;padding:54px 0 26px}
+.eyebrow{
+  display:inline-flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11px;font-weight:600;
+  letter-spacing:.03em;text-transform:uppercase;color:var(--ink-soft);
+  background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:6px 13px;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.eyebrow-dot{width:6px;height:6px;border-radius:50%;background:var(--accent);flex:none;box-shadow:0 0 0 3px rgba(139,124,255,.22)}
+.page-hero h1{
+  margin:18px 0 0;font-size:clamp(32px,4.2vw,46px);line-height:1.05;letter-spacing:-.042em;
+  font-weight:800;color:var(--ink);max-width:840px;text-wrap:balance;
+}
+.page-hero h1 .accent{
+  color:var(--accent-ink);background:linear-gradient(92deg,#a99eff 0%,#c4b5fd 48%,#7db8ff 100%);
+  -webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;
+}
+.page-hero .lead{margin:16px 0 0;font-size:15.5px;line-height:1.68;color:var(--ink-soft);max-width:700px}
+.hero-points{display:flex;flex-wrap:wrap;gap:8px 20px;margin:18px 0 0;padding:0;list-style:none}
+.hero-points li{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;color:var(--ink-soft)}
+.hero-points svg{width:14px;height:14px;color:var(--accent);flex:none}
+
+/* Status strip */
+.status-strip{
+  display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;
+  border:1px solid var(--line);background:var(--surface);border-radius:14px;
+  padding:11px 15px;margin-bottom:18px;font-size:12.5px;color:var(--ink-soft);line-height:1.5;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.strip-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:none}
+.strip-dot[data-state="ok"]{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.strip-dot[data-state="warn"]{background:var(--warn);box-shadow:0 0 0 3px rgba(251,191,36,.18)}
+.strip-dot[data-state="bad"]{background:var(--bad);box-shadow:0 0 0 3px rgba(248,113,113,.18)}
+.strip-text{flex:1 1 240px;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.strip-text[data-state="warn"]{color:var(--warn-ink)}
+.strip-text[data-state="bad"]{color:var(--bad-ink)}
+.strip-actions{display:flex;align-items:center;gap:14px;flex-wrap:wrap;flex:none}
+.live-badge{
+  display:inline-flex;align-items:center;gap:6px;font-family:var(--mono);font-size:10px;font-weight:700;
+  letter-spacing:.09em;text-transform:uppercase;color:var(--muted);background:var(--surface-2);
+  border:1px solid var(--line);border-radius:999px;padding:3px 9px;white-space:nowrap;line-height:1.5;
+}
+.live-dot{width:6px;height:6px;border-radius:50%;background:var(--muted);flex:none;position:relative}
+.live-badge[data-state="live"]{color:var(--ok);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+.live-badge[data-state="live"] .live-dot{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.18)}
+.live-badge[data-state="live"] .live-dot::after{content:"";position:absolute;inset:0;border-radius:50%;pointer-events:none;box-shadow:0 0 0 3px rgba(52,211,153,.35);opacity:0;animation:ringPulse 2.2s ease-out infinite;will-change:transform,opacity}
+.live-badge[data-state="offline"]{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+.live-badge[data-state="offline"] .live-dot{background:var(--warn)}
+@keyframes ringPulse{0%{transform:scale(.55);opacity:.8}70%,100%{transform:scale(1.9);opacity:0}}
+
+/* Panels */
+.panel{
+  background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:26px 28px;margin-bottom:18px;
+  box-shadow:0 1px 2px rgba(0,0,0,.25),0 24px 50px -46px rgba(0,0,0,.65);scroll-margin-top:84px;min-width:0;
+}
+.panel-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px 16px;margin-bottom:18px;flex-wrap:wrap}
+.panel-title{display:flex;align-items:center;gap:12px;min-width:0}
+.panel-icon{
+  width:38px;height:38px;border-radius:11px;display:grid;place-items:center;flex:none;
+  background:var(--accent-soft);border:1px solid var(--accent-line);color:var(--accent-ink);
+}
+.panel-icon svg{width:18px;height:18px}
+.panel-title h2{margin:0;font-size:17px;line-height:1.3;font-weight:700;letter-spacing:-.02em;color:var(--ink)}
+.panel-title p{margin:3px 0 0;font-size:12.5px;line-height:1.45;color:var(--muted)}
+.hint-chip{
+  display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--ink-soft);
+  background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:5px 11px;white-space:nowrap;
+}
+.hint-chip svg{width:13px;height:13px;color:var(--accent);flex:none}
+.panel-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+
+/* Buttons */
+.btn{
+  display:inline-flex;align-items:center;justify-content:center;gap:7px;cursor:pointer;text-decoration:none;
+  font:inherit;font-size:13.5px;font-weight:600;line-height:1.2;border-radius:10px;padding:10px 17px;
+  border:1px solid transparent;min-height:38px;white-space:nowrap;
+  transition:background .15s,border-color .15s,color .15s,box-shadow .15s,transform .15s;
+}
+.btn:disabled{opacity:.5;cursor:not-allowed;transform:none;box-shadow:none}
+.btn-ghost{background:var(--surface);color:var(--ink-soft);border-color:var(--line);font-size:13px;border-radius:9px;min-height:36px;padding:9px 14px}
+.btn-ghost:hover:not(:disabled){border-color:var(--line-strong);background:var(--surface-2);color:var(--ink)}
+
+/* Forms */
+label{display:block;color:var(--ink-soft);font-size:12.5px;font-weight:600;margin-bottom:6px}
+input{
+  width:100%;font:inherit;font-size:13px;line-height:1.45;border-radius:10px;padding:10px 12px;
+  border:1px solid var(--line-strong);background-color:var(--surface);color:var(--ink);
+  transition:border-color .15s,box-shadow .15s;
+}
+input::placeholder{color:var(--muted)}
+input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(139,124,255,.2)}
+.field{margin-bottom:16px}
+.field:last-child{margin-bottom:0}
+.key-field{position:relative}
+.key-field input{padding-right:74px;font-family:var(--mono);font-size:12.5px}
+.key-toggle{
+  position:absolute;right:5px;top:50%;transform:translateY(-50%);border:1px solid var(--line);
+  background:var(--surface-2);color:var(--ink-soft);font:inherit;font-size:11.5px;font-weight:600;
+  padding:5px 10px;border-radius:7px;cursor:pointer;min-width:54px;text-align:center;
+  transition:background .15s,border-color .15s,color .15s;
+}
+.key-toggle:hover{background:var(--accent-soft);border-color:var(--accent-line);color:var(--accent-ink)}
+.key-toggle:focus-visible{outline-offset:1px}
+.help{color:var(--muted);font-size:12px;line-height:1.65;margin:12px 0 0}
+.help code,.result code,td code{
+  font-family:var(--mono);font-size:.9em;background:var(--surface-2);border:1px solid var(--line);border-radius:6px;
+  padding:1px 5px;color:var(--accent-ink);overflow-wrap:anywhere;
+}
+
+/* Results */
+.result{
+  border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:14px;
+  background:var(--surface-2);font-size:12.5px;overflow-wrap:anywhere;min-width:0;
+}
+.result.bad{border-color:rgba(248,113,113,.35);border-left:3px solid var(--bad);background:rgba(248,113,113,.08)}
+.result-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+.result-title{font-size:13px;font-weight:700;color:var(--ink);letter-spacing:-.005em}
+.result-message{font-size:12.5px;line-height:1.65;margin:4px 0 0;word-break:break-word;color:var(--ink-soft)}
+.result-hint{
+  font-size:12.5px;line-height:1.6;margin:10px 0 0;padding:10px 12px;background:rgba(255,255,255,.04);
+  border:1px solid rgba(248,113,113,.25);border-radius:8px;color:var(--ink-soft);overflow-wrap:anywhere;
+}
+.result-hint strong{color:var(--ink)}
+.pill{
+  display:inline-flex;align-items:center;justify-content:center;padding:2px 8px;border-radius:7px;
+  font-family:var(--mono);font-size:10.5px;font-weight:700;letter-spacing:.02em;white-space:nowrap;
+  background:rgba(52,211,153,.1);color:var(--ok-ink);border:1px solid rgba(52,211,153,.3);
+}
+.pill.warn{background:rgba(251,191,36,.1);color:var(--warn-ink);border-color:rgba(251,191,36,.3)}
+.pill.bad{background:rgba(248,113,113,.1);color:var(--bad-ink);border-color:rgba(248,113,113,.3)}
+/* Usage stats & budget */
+.usage-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-bottom:16px}
+.stat{
+  position:relative;border:1px solid var(--line);border-radius:16px;
+  padding:16px 18px;background:var(--surface);min-width:0;
+  box-shadow:0 1px 2px rgba(0,0,0,.25);
+}
+.stat-label{color:var(--muted);font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
+.stat-value{font-size:25px;font-weight:800;letter-spacing:-.035em;margin-top:5px;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums}
+.stat-sub{margin-top:5px;color:var(--muted);font-size:11.5px;line-height:1.45;overflow-wrap:anywhere}
+.usage-meta{margin:0 0 12px}
+.budget{
+  border:1px solid var(--line);border-radius:14px;background:var(--surface-2);
+  padding:14px 16px;margin-bottom:16px;min-width:0;
+}
+.budget-head{display:flex;justify-content:space-between;align-items:baseline;gap:6px 12px;flex-wrap:wrap;margin-bottom:8px}
+.budget-label{font-size:10.5px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--muted)}
+.budget-value{font-size:12.5px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums}
+.budget-track{height:8px;border-radius:999px;background:#262c3b;overflow:hidden}
+.budget-fill{height:100%;width:0%;border-radius:999px;background:linear-gradient(90deg,#9484ff,#6d5efc);transition:width .25s}
+.budget-fill[data-state="warn"]{background:linear-gradient(90deg,#fbbf24,#f59e0b)}
+.budget-fill[data-state="bad"]{background:linear-gradient(90deg,#f87171,#ef4444)}
+.budget-note{font-size:11.5px;color:var(--muted);margin-top:7px;line-height:1.5;overflow-wrap:anywhere}
+.budget-note[data-state="warn"]{color:var(--warn-ink)}
+.budget-note[data-state="bad"]{color:var(--bad-ink)}
+.usage-alert{
+  display:flex;align-items:flex-start;gap:8px;border:1px solid rgba(251,191,36,.32);background:rgba(251,191,36,.07);
+  border-radius:12px;padding:11px 14px;margin:0 0 14px;font-size:12px;line-height:1.6;color:var(--ink-soft);overflow-wrap:anywhere;
+}
+.usage-alert strong{color:var(--warn-ink)}
+.usage-alert[data-state="bad"]{border-color:rgba(248,113,113,.35);background:rgba(248,113,113,.08)}
+.usage-alert[data-state="bad"] strong{color:var(--bad-ink)}
+.usage-alert code{font-family:var(--mono);font-size:.9em;background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:6px;padding:1px 5px;color:var(--ink-soft);overflow-wrap:anywhere}
+.key-summary{display:flex;flex-wrap:wrap;align-items:center;gap:7px;margin:0 0 14px;min-width:0}
+.key-state{
+  display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:700;line-height:1.5;
+  color:var(--ok-ink);background:rgba(52,211,153,.08);border:1px solid rgba(52,211,153,.3);border-radius:999px;padding:4px 11px;white-space:nowrap;
+}
+.key-state::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.16);flex:none}
+.key-chip{
+  display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;font-size:11.5px;font-weight:500;line-height:1.5;
+  color:var(--ink-soft);background:var(--surface-2);border:1px solid var(--line);border-radius:999px;padding:4px 11px;overflow-wrap:anywhere;
+}
+.key-chip b{font-weight:700;color:var(--ink)}
+.key-chip code{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--accent-ink);background:none;border:0;border-radius:0;padding:0}
+.key-chip[data-state="warn"]{border-color:rgba(251,191,36,.35);color:var(--warn-ink)}
+.key-chip[data-state="warn"] b{color:var(--warn-ink)}
+.key-chip[data-state="bad"]{border-color:rgba(248,113,113,.35);color:var(--bad-ink)}
+.key-chip[data-state="bad"] b{color:var(--bad-ink)}
+.usage-updated{display:inline-flex;align-items:center;gap:6px;font-size:11.5px;font-weight:600;color:var(--muted);white-space:nowrap;line-height:1.5}
+.usage-updated::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--ok);flex:none}
+.usage-updated:empty{display:none}
+.usage-foot{margin:12px 0 0}
+.key-feedback{
+  display:flex;align-items:flex-start;gap:8px;margin:10px 0 0;font-size:12px;line-height:1.55;color:var(--muted);min-height:19px;overflow-wrap:anywhere;
+}
+.key-feedback::before{content:"";width:7px;height:7px;border-radius:50%;margin-top:6px;flex:none;background:var(--muted)}
+.key-feedback[data-state="pending"]{color:var(--ink-soft)}
+.key-feedback[data-state="pending"]::before{background:var(--accent);box-shadow:0 0 0 3px rgba(139,124,255,.18);animation:ckBlink 1s ease-in-out infinite}
+.key-feedback[data-state="ok"]{color:var(--ok-ink)}
+.key-feedback[data-state="ok"]::before{background:var(--ok);box-shadow:0 0 0 3px rgba(52,211,153,.16)}
+.key-feedback[data-state="warn"]{color:var(--warn-ink)}
+.key-feedback[data-state="warn"]::before{background:var(--warn)}
+.key-feedback[data-state="bad"]{color:var(--bad-ink)}
+.key-feedback[data-state="bad"]::before{background:var(--bad)}
+@keyframes ckBlink{0%,100%{opacity:1}50%{opacity:.35}}
+.usage-tools{display:flex;justify-content:space-between;align-items:center;gap:10px 12px;flex-wrap:wrap;margin:0 0 12px}
+.filter-group{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.filter-chip{
+  display:inline-flex;align-items:center;gap:6px;font:inherit;font-size:12px;font-weight:600;
+  color:var(--ink-soft);background:var(--surface);border:1px solid var(--line);border-radius:999px;
+  padding:6px 13px;min-height:32px;cursor:pointer;transition:background .15s,border-color .15s,color .15s;
+}
+.filter-chip span{font-family:var(--mono);font-size:10.5px;font-weight:700;color:var(--muted)}
+.filter-chip:hover{border-color:var(--line-strong);background:var(--surface-2);color:var(--ink)}
+.filter-chip.is-active{background:var(--ink);border-color:var(--ink);color:#0b0d12}
+.filter-chip.is-active span{color:rgba(11,13,18,.65)}
+.usage-tools .btn{min-height:32px;padding:6px 11px;font-size:12px}
+
+/* Tables */
+.table-wrap{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--surface);box-shadow:0 1px 2px rgba(0,0,0,.25)}
+table{width:100%;border-collapse:collapse;min-width:660px;font-size:12.5px}
+th,td{text-align:left;padding:11px 14px;border-bottom:1px solid var(--line-soft);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+th{background:var(--surface-2);font-weight:700;color:var(--muted);font-size:10.5px;letter-spacing:.07em;text-transform:uppercase;white-space:nowrap}
+tbody tr:hover{background:rgba(139,124,255,.04)}
+td{color:var(--ink-soft);overflow-wrap:break-word}
+td code{font-size:11.5px;white-space:nowrap}
+.cell-unit{display:none}
+.empty{text-align:center;color:var(--muted);padding:26px 8px!important}
+
+/* Footer */
+.site-footer{border-top:1px solid var(--line);background:var(--surface);padding:30px 0 26px;color:var(--muted);font-size:12px}
+.footer-inner{max-width:1120px;margin:0 auto;padding:0 28px}
+.footer-top{display:flex;justify-content:space-between;align-items:center;gap:12px 16px;flex-wrap:wrap}
+.footer-brand{display:flex;align-items:center;gap:9px;min-width:0}
+.footer-brand .brand-icon{width:26px;height:26px;border-radius:8px;font-size:11px;box-shadow:none}
+.footer-brand strong{color:var(--ink);font-size:13px;font-weight:700}
+.footer-links{display:flex;gap:8px 16px;flex-wrap:wrap}
+.footer-links a{color:var(--ink-soft);text-decoration:none;font-weight:550;font-size:12.5px}
+.footer-links a:hover{color:var(--accent-ink)}
+.footer-bottom{
+  display:flex;justify-content:space-between;gap:8px 18px;flex-wrap:wrap;margin-top:16px;padding-top:14px;
+  border-top:1px solid var(--line-soft);font-size:11.5px;color:var(--muted);
+}
+
+/* Responsive */
+@media(max-width:900px){
+  .usage-stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:820px){
+  .topbar-inner{flex-wrap:wrap;padding:10px 20px;gap:8px 10px}
+  .brand-icon{width:30px;height:30px;border-radius:8px;font-size:13px}
+  .nav{order:3;flex:1 0 100%;margin-left:0;flex-wrap:wrap;overflow:visible;gap:2px}
+  .nav a{padding:6px 10px;font-size:12.5px}
+  main{padding:0 20px 40px}
+  .page-hero{padding:30px 0 20px}
+  .panel{scroll-margin-top:146px}
+}
+@media(max-width:760px){
+  .panel{padding:18px 16px;border-radius:16px;margin-bottom:14px}
+  .panel-head{margin-bottom:16px}
+  .footer-inner{padding:0 20px}
+  .table-wrap{border:0;border-radius:0;overflow:visible;background:transparent;box-shadow:none}
+  .table-wrap table{min-width:0}
+  .table-wrap thead{display:none}
+  .table-wrap tbody{display:block}
+  .table-wrap tr{
+    display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;row-gap:7px;align-items:center;
+    border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:8px;background:var(--surface);
+    box-shadow:0 1px 2px rgba(0,0,0,.25);
+  }
+  .table-wrap tr:last-child{margin-bottom:0}
+  .table-wrap tbody tr:hover{background:var(--surface)}
+  .table-wrap td{
+    display:block;width:auto;border:0;padding:0;font-size:12.5px;min-width:0;
+    overflow-wrap:anywhere;white-space:normal!important;
+  }
+  .table-wrap td::before{display:none}
+  .table-wrap td[data-label="Status"]{grid-column:1;grid-row:1}
+  .table-wrap td[data-label="Model"]{
+    grid-column:2 / -1;grid-row:1;color:var(--ink);font-size:13px;font-weight:600;line-height:1.35;
+  }
+  .table-wrap td[data-label="Endpoint"]{grid-column:1 / -1;grid-row:2;line-height:1}
+  .table-wrap td[data-label="Endpoint"] code{
+    display:inline-block;font-size:11px;line-height:1.5;padding:2px 7px;border-radius:6px;
+    background:var(--surface-2);border:1px solid var(--line);color:var(--ink-soft);white-space:normal;
+  }
+  .table-wrap td[data-label="Time"]{grid-column:1 / 3;grid-row:3;color:var(--muted);font-size:11.5px}
+  .table-wrap td[data-label="Duration"]{
+    grid-column:3;grid-row:3;color:var(--ink-soft);font-size:11.5px;text-align:right;font-variant-numeric:tabular-nums;
+  }
+  .table-wrap td[data-label="Tokens"]{
+    grid-column:4;grid-row:3;color:var(--muted);font-size:11.5px;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;
+  }
+  .table-wrap td.empty{grid-column:1 / -1;text-align:center;color:var(--muted);padding:16px 4px!important}
+  .table-wrap td[data-label="Tokens"].no-tokens{display:none}
+  .table-wrap .cell-unit{display:inline}
+}
+@media(max-width:760px){
+  .topbar{background:rgba(11,13,18,.96);backdrop-filter:none;-webkit-backdrop-filter:none}
+}
+@media(max-width:560px){
+  .brand-name{font-size:14px}
+  .topbar .tag{display:none}
+  .topbar-inner{padding:10px 16px}
+  main{padding:0 16px 32px}
+  .footer-inner{padding:0 16px}
+  .page-hero h1{font-size:clamp(28px,8.6vw,36px)}
+  .page-hero .lead{font-size:14.5px}
+  .status-strip{align-items:flex-start;padding:11px 13px}
+  .strip-actions{width:100%;justify-content:space-between;padding-left:20px}
+  .panel-title h2{font-size:16px}
+  .panel-actions{width:100%}
+  .panel-actions .btn{flex:1 1 130px}
+  .hint-chip{white-space:normal;line-height:1.4}
+  input{font-size:16px;padding:10px 11px}
+  .key-field input{font-size:16px;padding-right:74px}
+  .usage-stats{gap:10px}
+  .stat{padding:13px 14px;border-radius:14px}
+  .stat-value{font-size:21px}
+  .key-summary{gap:6px}
+  .key-chip{font-size:11px;padding:4px 9px}
+  .key-feedback{font-size:11.5px}
+  .usage-alert,.usage-foot{font-size:11.5px}
+  .usage-tools{align-items:stretch}
+  .usage-tools .btn{flex:1 1 auto}
+  .footer-bottom{font-size:11.5px}
+}
+@media(prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition:none!important;animation:none!important}
+}
+/* UI polish pass */
+html{scrollbar-width:thin;scrollbar-color:#2e3547 transparent}
+::-webkit-scrollbar{width:11px;height:11px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:#232836;border-radius:999px;border:3px solid #0b0d12}
+::-webkit-scrollbar-thumb:hover{background:#2e3547}
+::-webkit-scrollbar-corner{background:transparent}
+::selection{background:rgba(139,124,255,.4);color:#f4f1ff}
+
+/* Usage skeleton shimmer */
+.usage-skeleton{margin-top:2px}
+.sk-row{display:flex;gap:8px;margin-bottom:14px}
+.sk-pill{height:22px;border-radius:999px;background:linear-gradient(90deg,#1a1f2e,#232a3d,#1a1f2e);background-size:200% 100%;animation:skShimmer 1.4s linear infinite;width:120px}
+.sk-pill.w2{width:90px}
+.sk-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:16px}
+.sk-card{border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:8px;background:var(--surface)}
+.sk-line{height:10px;border-radius:6px;background:linear-gradient(90deg,#1a1f2e,#242b3f,#1a1f2e);background-size:200% 100%;animation:skShimmer 1.4s linear infinite}
+.sk-card .sk-line.w1{width:46%;height:8px}
+.sk-card .sk-line.w2{width:70%;height:16px}
+.sk-card .sk-line.w3{width:60%;height:8px}
+.sk-table{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sk-table .sk-line{display:block;height:34px;border-radius:0;border-bottom:1px solid var(--line-soft)}
+.sk-table .sk-line:last-child{border-bottom:0}
+@keyframes skShimmer{from{background-position:200% 0}to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk-pill,.sk-line{animation:none}}
+@media(max-width:860px){.sk-grid{grid-template-columns:1fr 1fr}}
+
+/* Cursor spotlight behind the content */
+.bg-spotlight{position:fixed;left:0;top:0;width:640px;height:640px;margin:-320px 0 0 -320px;border-radius:50%;pointer-events:none;z-index:-1;opacity:0;transition:opacity .4s ease;will-change:transform;background:radial-gradient(circle,rgba(139,124,255,.13) 0%,rgba(56,189,248,.06) 40%,transparent 70%);mix-blend-mode:screen}
+</style>
+</head>
+<body>
+<div class="bg-spotlight" id="bg-spotlight" aria-hidden="true"></div>
+<header class="topbar">
+  <div class="topbar-inner">
+    <a class="brand" href="/" aria-label="LLM Gateway home">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+      <span class="brand-name">LLM Gateway</span>
+      <span class="tag">Check Key</span>
+    </a>
+    <nav class="nav" aria-label="Primary">
+      <a href="/">Home</a>
+      <a href="/chat">Chat Agent</a>
+      <a href="/docs">Docs</a>
+      <a href="/checkkey" aria-current="page">Check key</a>
+      <a href="/docs#errors">Troubleshooting</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <section class="page-hero" aria-labelledby="page-title">
+    <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Key check &middot; No sign-in needed</div>
+    <h1 id="page-title">Check your key. <span class="accent">See its usage.</span></h1>
+    <p class="lead">Verify a client API key, check its rate limit and monthly token budget, and inspect only that key's newest requests. The key stays in this tab and nothing you enter here is stored by the page.</p>
+    <ul class="hero-points" aria-label="Key check highlights">
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Key stays in this tab</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Only your key's usage</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Rate limit &amp; budget view</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>Updates live over WebSocket</li>
+      <li><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>No prompt storage</li>
+    </ul>
+  </section>
+
+  <div class="status-strip" role="status" aria-live="polite">
+    <span class="strip-dot" id="ck-status-dot" data-state="unknown" aria-hidden="true"></span>
+    <span class="strip-text" id="ck-status-text" data-state="unknown">Checking public gateway status&hellip;</span>
+    <span class="strip-actions">
+      <span class="live-badge" id="ck-live" data-state="connecting" role="status" aria-live="polite" title="Connecting to live updates&hellip;"><span class="live-dot" aria-hidden="true"></span><span id="ck-live-text">Connecting</span></span>
+    </span>
+  </div>
+
+  <section class="panel" aria-label="Check your key">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></span>
+        <div>
+          <h2>Check your key</h2>
+          <p>Paste a key to verify it and load its limits and usage</p>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <span class="hint-chip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>Key stays in this browser tab</span>
+        <button type="button" class="btn btn-ghost" id="clear-all" title="Clear the key and results">Clear</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="key">Client API key</label>
+      <div class="key-field">
+        <input id="key" type="password" placeholder="sk-gw-..." autocomplete="off" autocapitalize="off" spellcheck="false" aria-describedby="key-feedback">
+        <button type="button" class="key-toggle" id="toggle-key" aria-label="Show API key" aria-pressed="false">Show</button>
+      </div>
+      <p class="key-feedback" id="key-feedback" data-state="idle" role="status" aria-live="polite">Paste a client API key to check it &mdash; keys start with sk-gw-.</p>
+    </div>
+  </section>
+
+  <section class="panel hidden" id="usage-panel" aria-label="API usage">
+    <div class="panel-head">
+      <div class="panel-title">
+        <span class="panel-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="12" width="4" height="8" rx="1"/><rect x="10" y="8" width="4" height="12" rx="1"/><rect x="16" y="4" width="4" height="16" rx="1"/></svg></span>
+        <div>
+          <h2>API usage</h2>
+          <p>Limits, monthly budget, and newest requests for the key above</p>
+        </div>
+      </div>
+      <div class="panel-actions">
+        <span class="usage-updated" id="usage-updated" role="status" aria-live="polite"></span>
+      </div>
+    </div>
+
+    <div id="usage-skeleton" class="usage-skeleton hidden" aria-hidden="true">
+      <div class="sk-row"><span class="sk-pill"></span><span class="sk-pill w2"></span></div>
+      <div class="sk-grid">
+        <div class="sk-card"><span class="sk-line w1"></span><span class="sk-line w2"></span><span class="sk-line w3"></span></div>
+        <div class="sk-card"><span class="sk-line w1"></span><span class="sk-line w2"></span><span class="sk-line w3"></span></div>
+        <div class="sk-card"><span class="sk-line w1"></span><span class="sk-line w2"></span><span class="sk-line w3"></span></div>
+        <div class="sk-card"><span class="sk-line w1"></span><span class="sk-line w2"></span><span class="sk-line w3"></span></div>
+      </div>
+      <div class="sk-table"><span class="sk-line"></span><span class="sk-line"></span><span class="sk-line"></span><span class="sk-line"></span><span class="sk-line"></span></div>
+    </div>
+    <div id="usage-message" class="result hidden" role="status" aria-live="polite"></div>
+    <div id="usage-body" class="hidden">
+      <div class="key-summary" aria-label="Key summary">
+        <span class="key-state">Key active</span>
+        <span class="key-chip" id="fact-key"></span>
+        <span class="key-chip" id="fact-rate"></span>
+        <span class="key-chip" id="fact-budget"></span>
+        <span class="key-chip" id="fact-last"></span>
+      </div>
+      <div class="usage-stats">
+        <div class="stat">
+          <div class="stat-label">Total requests</div>
+          <div class="stat-value" id="usage-requests">0</div>
+          <div class="stat-sub" id="usage-requests-sub">&mdash;</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Errors</div>
+          <div class="stat-value" id="usage-errors">0</div>
+          <div class="stat-sub" id="usage-errors-sub">&mdash;</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Total tokens</div>
+          <div class="stat-value" id="usage-tokens">0</div>
+          <div class="stat-sub" id="usage-tokens-sub">&mdash;</div>
+        </div>
+        <div class="stat">
+          <div class="stat-label">Avg duration</div>
+          <div class="stat-value" id="usage-duration">&mdash;</div>
+          <div class="stat-sub" id="usage-duration-sub">No requests yet</div>
+        </div>
+      </div>
+      <div class="budget hidden" id="usage-budget">
+        <div class="budget-head">
+          <span class="budget-label">Monthly token budget</span>
+          <span class="budget-value" id="budget-value"></span>
+        </div>
+        <div class="budget-track" id="budget-track" role="progressbar" aria-label="Monthly token budget used" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="budget-fill" id="budget-fill" data-state=""></div>
+        </div>
+        <div class="budget-note" id="budget-note"></div>
+      </div>
+      <div class="usage-alert hidden" id="usage-alert" role="status" aria-live="polite"></div>
+      <p class="help usage-meta" id="usage-meta"></p>
+      <div class="usage-tools">
+        <div class="filter-group" role="group" aria-label="Filter usage rows">
+          <button type="button" class="filter-chip is-active" id="usage-filter-all" data-filter="all" aria-pressed="true">All <span id="filter-count-all">0</span></button>
+          <button type="button" class="filter-chip" id="usage-filter-ok" data-filter="ok" aria-pressed="false">Success <span id="filter-count-ok">0</span></button>
+          <button type="button" class="filter-chip" id="usage-filter-error" data-filter="error" aria-pressed="false">Errors <span id="filter-count-error">0</span></button>
+        </div>
+        <button type="button" class="btn btn-ghost" id="usage-export" disabled title="Download the visible usage rows as CSV">Export CSV</button>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Time</th><th>Model</th><th>Endpoint</th><th>Status</th><th>Duration</th><th>Tokens</th></tr></thead>
+          <tbody id="usage-logs"></tbody>
+        </table>
+      </div>
+      <p class="help usage-foot">Only logged request metadata appears here (time, model, endpoint, status, duration, tokens) &mdash; prompts and replies are never stored. Page reader calls to <code>POST /v1/tools/fetch</code> are not logged and do not appear in this table.</p>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div class="footer-top">
+      <div class="footer-brand">
+        <span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='17' height='17' aria-hidden='true' focusable='false'><path d='M42.3 21.9A14.5 14.5 0 1 0 46.5 32H39' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/><path d='M44.2 27L39 32l5.2 5' fill='none' stroke='#fff' stroke-width='6.2' stroke-linecap='round' stroke-linejoin='round'/></svg></span>
+        <strong>LLM Gateway</strong>
+      </div>
+      <nav class="footer-links" aria-label="Footer">
+        <a href="/">Home</a>
+        <a href="/chat">Chat Agent</a>
+        <a href="/docs">Docs</a>
+        <a href="/checkkey">Check key</a>
+        <a href="/v1" target="_blank" rel="noopener">API index</a>
+        <a href="/health" target="_blank" rel="noopener">Health</a>
+        <a href="/status" target="_blank" rel="noopener">Status</a>
+      </nav>
+    </div>
+    <div class="footer-bottom">
+      <span>LLM Gateway key check &middot; OpenAI-compatible proxy on Cloudflare Workers.</span>
+      <span>Your key stays in this browser tab and is never stored by this page.</span>
+    </div>
+  </div>
+</footer>
+
+<script>
+(function(){
+  var baseUrl = location.origin + '/v1';
+  var usageSeq = 0;
+  var usageKey = '';
+  var usageData = null;
+  var usageSig = '';
+  var usageFilter = 'all';
+  var keyUsageTimer = null;
+  var liveUsageMinMs = 700;
+  var lastLiveUsageAt = 0;
+  var rtSocket = null;
+  var rtKey = '';
+  var rtRetry = 0;
+  var rtRetryTimer = null;
+  var rtPingTimer = null;
+  var rtEverConnected = false;
+  var stripBusy = false;
+  var liveStripTimer = null;
+  var liveUsageTimer = null;
+  var els = {};
+  var ESC_MAP = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  var nf = null, shortTimeFmt = null, clockFmt = null, resetFmt = null, resetLabelCache = '';
+  try { nf = new Intl.NumberFormat(); } catch(e){}
+  try { shortTimeFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }); } catch(e){}
+  try { clockFmt = new Intl.DateTimeFormat(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }); } catch(e){}
+  try { resetFmt = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' }); } catch(e){}
+  function $(id){ return els[id] || (els[id] = document.getElementById(id)); }
+  function esc(value){
+    return String(value == null ? '' : value).replace(/[&<>"']/g, function(c){ return ESC_MAP[c]; });
+  }
+  function num(n){ var v = Number(n || 0); return nf ? nf.format(v) : v.toLocaleString(); }
+  function fmtShortTime(value){
+    if(!value) return '—';
+    var d = new Date(value);
+    if(isNaN(d.getTime())) return '—';
+    return shortTimeFmt ? shortTimeFmt.format(d) : d.toLocaleString([], { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  }
+  function fmtDuration(ms){
+    var n = Number(ms || 0);
+    if(n < 1000) return n + ' ms';
+    return (n / 1000).toFixed(2) + ' s';
+  }
+  function fmtClockNow(){
+    var d = new Date();
+    try { return clockFmt ? clockFmt.format(d) : d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }); }
+    catch(e){ return d.toLocaleTimeString(); }
+  }
+  function nextBudgetResetLabel(){
+    var now = new Date();
+    var next = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth() + 1, 1));
+    var stamp = next.getUTCFullYear() + '-' + next.getUTCMonth();
+    if(resetLabelCache && resetLabelCache.stamp === stamp) return resetLabelCache.label;
+    var label;
+    try { label = resetFmt ? resetFmt.format(next) : next.toISOString().slice(0, 10); }
+    catch(e){ label = next.toISOString().slice(0, 10); }
+    resetLabelCache = { stamp: stamp, label: label };
+    return label;
+  }
+  function newestRequestTime(rows){
+    var list = rows || [], latest = '', latestMs = -1;
+    for(var i = 0; i < list.length; i++){
+      var x = list[i];
+      if(!x || !x.created_at) continue;
+      var t = new Date(x.created_at).getTime();
+      if(!isNaN(t) && t > latestMs){ latestMs = t; latest = x.created_at; }
+    }
+    return latest;
+  }
+  function setKeyFeedback(state, text){
+    var el = $('key-feedback');
+    if(!el) return;
+    el.dataset.state = state;
+    el.textContent = text;
+  }
+  function setDataState(el, state){
+    if(!el) return;
+    if(state) el.dataset.state = state;
+    else el.removeAttribute('data-state');
+  }
+  function setIdleFeedback(){
+    setKeyFeedback('idle', 'Paste a client API key to check it — keys start with sk-gw-.');
+  }
+  function setStrip(text, state){
+    var textEl = $('ck-status-text');
+    if(!textEl) return;
+    if(textEl.textContent === text && textEl.dataset.state === state) return;
+    textEl.textContent = text;
+    textEl.dataset.state = state;
+    $('ck-status-dot').dataset.state = state;
+  }
+  function applyStatus(d){
+    if(!d || typeof d !== 'object') return;
+    var p = d.provider || {};
+    $('ck-status-text').title = p.hint || '';
+    if(!d.ok) setStrip('Gateway issue reported — try again shortly', 'warn');
+    else if(p.status === 'ok') setStrip('Gateway operational · Provider operational', 'ok');
+    else if(p.status === 'degraded') setStrip('Gateway operational · Provider issue — retry later', 'warn');
+    else setStrip('Gateway operational · Provider status unknown', 'unknown');
+  }
+  async function refreshStrip(){
+    if(stripBusy) return;
+    stripBusy = true;
+    try {
+      var res = await fetch('/status', { cache: 'no-store' });
+      var d = await res.json().catch(function(){ return null; });
+      if(!res.ok || !d) throw new Error('bad status response');
+      applyStatus(d);
+    } catch(e){
+      $('ck-status-text').title = '';
+      setStrip('Could not load public gateway status', 'bad');
+    } finally {
+      stripBusy = false;
+    }
+  }
+  refreshStrip();
+
+  function liveStatusRefresh(){
+    clearTimeout(liveStripTimer);
+    liveStripTimer = setTimeout(function(){ if(!document.hidden) refreshStrip(); }, 120);
+  }
+  function liveUsageRefresh(){
+    clearTimeout(liveUsageTimer);
+    if(document.hidden) return;
+    if(!/^sk-gw-[A-Za-z0-9_-]{20,}$/.test(keyValue())) return;
+    var wait = Math.max(180, liveUsageMinMs - (Date.now() - lastLiveUsageAt));
+    liveUsageTimer = setTimeout(function(){
+      if(document.hidden) return;
+      if(!/^sk-gw-[A-Za-z0-9_-]{20,}$/.test(keyValue())) return;
+      lastLiveUsageAt = Date.now();
+      loadUsage();
+    }, wait);
+  }
+  function setLive(state, label){
+    var el = $('ck-live');
+    if(!el) return;
+    el.dataset.state = state;
+    var txt = $('ck-live-text');
+    if(txt) txt.textContent = label;
+    el.title = state === 'live' ? 'Connected — status and usage update automatically over WebSocket'
+      : state === 'offline' ? 'Reconnecting — live updates resume automatically' : 'Connecting to live updates…';
+  }
+  function rtSendAuth(){
+    if(!rtSocket || rtSocket.readyState !== 1) return;
+    try { rtSocket.send(JSON.stringify({ type: 'auth', key: rtKey || '' })); } catch(e){}
+  }
+  function rtScheduleReconnect(){
+    clearTimeout(rtRetryTimer);
+    var delay = Math.min(15000, 1000 * Math.pow(2, Math.min(rtRetry, 4)));
+    rtRetry++;
+    rtRetryTimer = setTimeout(function(){ if(!document.hidden) rtConnect(); }, delay);
+  }
+  function rtConnect(){
+    if(!('WebSocket' in window)){ setLive('offline', 'Offline'); return; }
+    if(rtSocket && (rtSocket.readyState === 0 || rtSocket.readyState === 1)) return;
+    var proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+    var ws;
+    try { ws = new WebSocket(proto + '//' + location.host + '/realtime'); }
+    catch(e){ setLive('offline', 'Retrying'); rtScheduleReconnect(); return; }
+    rtSocket = ws;
+    ws.onopen = function(){
+      rtRetry = 0;
+      setLive('live', 'Live');
+      rtSendAuth();
+      clearInterval(rtPingTimer);
+      rtPingTimer = setInterval(function(){
+        if(rtSocket && rtSocket.readyState === 1){ try { rtSocket.send(JSON.stringify({ type: 'ping' })); } catch(e){} }
+      }, 30000);
+      if(rtEverConnected){
+        liveStatusRefresh();
+        if(rtKey) liveUsageRefresh();
+      }
+      rtEverConnected = true;
+    };
+    ws.onmessage = function(ev){
+      var m = null;
+      try { m = JSON.parse(ev.data); } catch(e){ return; }
+      if(!m || !m.type) return;
+      if(m.type === 'status'){ if(m.data) applyStatus(m.data); else liveStatusRefresh(); }
+      else if(m.type === 'usage') liveUsageRefresh();
+    };
+    ws.onclose = function(){
+      if(rtSocket !== ws) return;
+      rtSocket = null;
+      clearInterval(rtPingTimer);
+      setLive('offline', 'Retrying');
+      rtScheduleReconnect();
+    };
+    ws.onerror = function(){ try { ws.close(); } catch(e){} };
+  }
+  document.addEventListener('visibilitychange', function(){
+    if(document.hidden) return;
+    if(!rtSocket || rtSocket.readyState > 1){ rtRetry = 0; rtConnect(); }
+    liveStatusRefresh();
+    if(rtKey) liveUsageRefresh();
+  });
+  window.addEventListener('online', function(){ rtRetry = 0; rtConnect(); });
+  rtConnect();
+
+  function localHint(status, code, message){
+    var s = Number(status || 0);
+    var text = (String(code || '') + ' ' + String(message || '')).toLowerCase();
+    if(code === 'upstream_timeout' || s === 408 || s === 504) return 'The upstream provider timed out or the stream stalled. Retry in a moment; if it persists, ask the gateway operator to check the provider.';
+    if(code === 'upstream_connection_failed') return 'The gateway could not connect to the upstream provider. Retry shortly; if it persists, ask the gateway operator to check the provider base URL and provider status.';
+    if(code === 'upstream_read_failed') return 'The gateway lost the upstream provider response (connection dropped or stalled mid-reply). Retry shortly; if it persists, ask the gateway operator.';
+    if(code === 'upstream_response_too_large') return 'The upstream provider response was too large for the gateway. Retry with a shorter response or enable streaming.';
+    if(s >= 300 && s < 400) return 'The upstream provider returned a redirect, which the gateway does not follow. Ask the gateway operator to set the provider base URL to the final endpoint.';
+    if(code === 'authentication_error') return 'Your API key is missing, wrong, or revoked. Ask the gateway operator for a valid sk-gw-... key.';
+    if(code === 'model_not_allowed') return 'Use a model ID from GET /v1/models, or ask the gateway operator which model IDs are allowed.';
+    if(code === 'provider_key_not_configured') return 'The gateway operator needs to configure the provider API key in Admin Provider settings or as the PROVIDER_API_KEY Worker secret.';
+    if(s === 413 || code === 'payload_too_large') return 'The request is too large. Shorten the conversation or reduce attachments.';
+    if(code === 'insufficient_quota') return 'This key reached its monthly token budget. Wait for the monthly reset shown by Retry-After, or ask the operator to raise the budget.';
+    if(code === 'rate_limit_exceeded') return 'This key reached its per-minute request limit. Wait for the seconds shown by Retry-After, or ask the operator to raise the limit.';
+    if(s === 402 || /insufficient.*(balance|quota)|payment required|insufficient_balance|billing/.test(text)) return 'The upstream provider account has insufficient balance or billing is inactive. Ask the gateway operator to top up the provider account.';
+    if(s === 401 || s === 403) return 'The upstream provider rejected the gateway\'s provider API key or permissions. Ask the gateway operator to check the provider key.';
+    if(s === 404) return 'The provider could not find the requested model or endpoint. Check the model ID and provider base URL.';
+    if(s === 429) return 'The upstream provider is rate-limiting requests. Wait a moment and retry, or ask the gateway operator to review provider limits.';
+    if(s === 503 || /maintenance|overloaded|temporarily unavailable|service unavailable/.test(text)) return 'The upstream provider is unavailable or under maintenance. Retry later; if it persists, ask the gateway operator to check provider status.';
+    if(s === 400 || s === 422) return 'The provider rejected the request. Check the model ID and request parameters; if it persists, ask the gateway operator.';
+    if(s >= 500) return 'The upstream provider returned a server error. Retry in a moment; if it persists, ask the gateway operator to check provider status.';
+    return 'Check the error details above. If the problem continues, send the status, code, and time to the gateway operator.';
+  }
+  function describeError(status, data, fallback){
+    var err = data && data.error;
+    var message = '', code = '', type = '', hint = '';
+    if(typeof err === 'string') message = err;
+    else if(err && typeof err === 'object'){
+      message = err.message || ''; code = err.code || ''; type = err.type || ''; hint = err.hint || '';
+    }
+    if(!message) message = fallback || ('Request failed (HTTP ' + status + ')');
+    if(!hint) hint = status ? localHint(status, code, message) : 'Enter a client API key (sk-gw-...) from the gateway operator, then try again.';
+    return { status: status, message: message, code: code, type: type, hint: hint };
+  }
+  async function gatewayFetch(path, options, fallback){
+    var res;
+    try {
+      res = await fetch(baseUrl + path, options);
+    } catch(e){
+      return { ok: false, network: true, error: { status: 0, message: 'Network error — could not reach the gateway. Check the base URL and your connection.', hint: 'Confirm the gateway URL is correct and the service is running.' } };
+    }
+    var text;
+    try {
+      text = await res.text();
+    } catch(e){
+      return { ok: false, network: true, error: { status: 0, message: 'Network error — could not reach the gateway. Check the base URL and your connection.', hint: 'Confirm the gateway URL is correct and the service is running.' } };
+    }
+    var data = null;
+    try { data = text ? JSON.parse(text) : null; } catch(e){}
+    if(!res.ok) return { ok: false, error: describeError(res.status, data, fallback) };
+    return { ok: true, status: res.status, data: data, text: text };
+  }
+  function keyValue(){ return $('key').value.trim(); }
+  function applyFilterButtons(){
+    ['all','ok','error'].forEach(function(f){
+      var btn = $('usage-filter-' + f);
+      if(!btn) return;
+      var active = usageFilter === f;
+      btn.classList.toggle('is-active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  function hideUsage(){
+    clearTimeout(liveUsageTimer);
+    usageKey = '';
+    usageData = null;
+    usageSig = '';
+    if(usageFilter !== 'all'){ usageFilter = 'all'; applyFilterButtons(); }
+    var panel = $('usage-panel');
+    if(panel.classList.contains('hidden')) return;
+    panel.classList.add('hidden');
+    $('usage-budget').classList.add('hidden');
+    $('usage-body').classList.add('hidden');
+    $('usage-message').classList.add('hidden');
+    $('usage-export').disabled = true;
+    $('usage-updated').textContent = '';
+    var alertEl = $('usage-alert');
+    if(alertEl.innerHTML || alertEl.className !== 'usage-alert hidden'){
+      alertEl.className = 'usage-alert hidden';
+      alertEl.innerHTML = '';
+    }
+    setDataState(alertEl, '');
+    setDataState($('budget-note'), '');
+  }
+  function showUsageError(err){
+    $('usage-panel').classList.remove('hidden');
+    $('usage-budget').classList.add('hidden');
+    $('usage-export').disabled = true;
+    $('usage-updated').textContent = '';
+    $('usage-alert').className = 'usage-alert hidden';
+    setDataState($('usage-alert'), '');
+    $('usage-alert').innerHTML = '';
+    var el = $('usage-message');
+    el.className = 'result bad';
+    el.innerHTML =
+      '<div class="result-head"><span class="pill bad">' + esc(err.status || 'Error') + '</span><span class="result-title">Usage unavailable</span></div>' +
+      '<p class="result-message">' + esc(err.message || 'Could not load usage') + '</p>' +
+      '<div class="result-hint"><strong>What to do:</strong> ' + esc(err.hint || 'Check the API key and try again.') + '</div>';
+  }
+  function filteredUsageRows(){
+    var rows = (usageData && Array.isArray(usageData.requests)) ? usageData.requests : [];
+    if(usageFilter === 'ok') return rows.filter(function(x){ return Number(x.status || 0) < 400; });
+    if(usageFilter === 'error') return rows.filter(function(x){ return Number(x.status || 0) >= 400; });
+    return rows;
+  }
+  function renderUsageTable(){
+    var allRows = (usageData && Array.isArray(usageData.requests)) ? usageData.requests : [];
+    var rows = filteredUsageRows();
+    var emptyMsg = 'No logged requests for this key yet. Chat and API calls appear here; page reader calls are not logged.';
+    if(allRows.length && usageFilter === 'ok') emptyMsg = 'No successful requests in the newest rows.';
+    else if(allRows.length && usageFilter === 'error') emptyMsg = 'No failed requests in the newest rows.';
+    $('usage-logs').innerHTML = rows.map(function(x){
+      var status = Number(x.status || 0);
+      var statusClass = status >= 500 ? 'bad' : (status >= 400 ? 'warn' : '');
+      var tokenTotal = Number(x.total_tokens || 0);
+      var breakdown = tokenTotal ? (num(x.prompt_tokens) + ' prompt · ' + num(x.completion_tokens) + ' completion') : '';
+      var endpoint = (String(x.method || '') + ' ' + String(x.path || '')).trim();
+      return '<tr>' +
+        '<td data-label="Time" title="' + esc(x.created_at || '') + '">' + esc(fmtShortTime(x.created_at)) + '</td>' +
+        '<td data-label="Model">' + esc(x.model || '—') + '</td>' +
+        '<td data-label="Endpoint"><code>' + esc(endpoint || '—') + '</code></td>' +
+        '<td data-label="Status"><span class="pill ' + statusClass + '">' + esc(status) + '</span></td>' +
+        '<td data-label="Duration">' + esc(fmtDuration(x.duration_ms)) + '</td>' +
+        '<td data-label="Tokens"' + (tokenTotal ? '' : ' class="no-tokens"') + ' title="' + esc(breakdown) + '">' + esc(tokenTotal ? num(tokenTotal) : '—') + (tokenTotal ? '<span class="cell-unit"> tokens</span>' : '') + '</td>' +
+      '</tr>';
+    }).join('') || '<tr><td colspan="6" class="empty">' + esc(emptyMsg) + '</td></tr>';
+  }
+  function setUsageFilter(filter){
+    usageFilter = filter;
+    applyFilterButtons();
+    if(usageData) renderUsageTable();
+  }
+  function renderUsage(data){
+    usageData = data || {};
+    var totals = usageData.totals || {};
+    var key = usageData.key || {};
+    var allRows = Array.isArray(usageData.requests) ? usageData.requests : [];
+    var total = Number(totals.requests || 0);
+    var errors = Number(totals.errors || 0);
+    var okRows = allRows.filter(function(x){ return Number(x.status || 0) < 400; }).length;
+    var successRate = total ? Math.max(0, (total - errors) / total * 100) : 0;
+    var errorRate = total ? errors / total * 100 : 0;
+    $('usage-requests').textContent = num(total);
+    $('usage-requests-sub').textContent = total ? successRate.toFixed(1) + '% success' : 'No requests yet';
+    $('usage-errors').textContent = num(errors);
+    $('usage-errors-sub').textContent = total ? errorRate.toFixed(1) + '% error rate' : '0.0% error rate';
+    $('usage-tokens').textContent = num(totals.tokens);
+    $('usage-tokens-sub').textContent = num(totals.prompt_tokens) + ' prompt · ' + num(totals.completion_tokens) + ' completion';
+    $('usage-duration').textContent = total ? fmtDuration(totals.avg_duration_ms) : '—';
+    $('usage-duration-sub').textContent = total ? 'Across all logged requests' : 'No requests yet';
+    var budget = Number(key.monthly_token_budget || 0);
+    var used = Number(key.tokens_used_month || 0);
+    var rpm = Number(key.rate_limit_rpm || 0);
+    var pct = budget > 0 ? Math.max(0, Math.min(100, used / budget * 100)) : 0;
+    var bState = budget > 0 ? (used >= budget ? 'bad' : (pct >= 80 ? 'warn' : '')) : '';
+    var resetLabel = nextBudgetResetLabel();
+    var alertEl = $('usage-alert');
+    if(budget > 0){
+      $('usage-budget').classList.remove('hidden');
+      $('budget-fill').style.width = pct.toFixed(1) + '%';
+      setDataState($('budget-fill'), bState);
+      $('budget-track').setAttribute('aria-valuenow', String(Math.round(pct)));
+      $('budget-value').textContent = pct.toFixed(1) + '% used';
+      $('budget-note').textContent = num(used) + ' of ' + num(budget) + ' tokens used this month · ' + num(Math.max(0, budget - used)) + ' remaining · resets ' + resetLabel + ' (UTC)';
+      setDataState($('budget-note'), bState);
+      if(used >= budget){
+        alertEl.className = 'usage-alert';
+        alertEl.dataset.state = 'bad';
+        alertEl.innerHTML = '<span><strong>Monthly token budget reached.</strong> Chat and API requests with this key will fail with <code>429 insufficient_quota</code> until the gateway operator adds tokens or the budget resets on ' + esc(resetLabel) + ' (UTC).</span>';
+      } else if(pct >= 80){
+        alertEl.className = 'usage-alert';
+        alertEl.dataset.state = 'warn';
+        alertEl.innerHTML = '<span><strong>Budget nearly used.</strong> This key has used ' + esc(pct.toFixed(1)) + '% of its monthly token budget; ' + esc(num(Math.max(0, budget - used))) + ' tokens remain before the reset on ' + esc(resetLabel) + ' (UTC).</span>';
+      } else {
+        alertEl.className = 'usage-alert hidden';
+        setDataState(alertEl, '');
+        alertEl.innerHTML = '';
+      }
+    } else {
+      $('usage-budget').classList.add('hidden');
+      setDataState($('budget-note'), '');
+      alertEl.className = 'usage-alert hidden';
+      setDataState(alertEl, '');
+      alertEl.innerHTML = '';
+    }
+    var keyName = key.name ? String(key.name) : 'API key';
+    var keyPrefix = key.prefix ? String(key.prefix) + '…' : '';
+    $('fact-key').innerHTML = 'Key: <b>' + esc(keyName) + '</b>' + (keyPrefix ? ' <code>' + esc(keyPrefix) + '</code>' : '');
+    $('fact-rate').innerHTML = 'Rate limit: <b>' + (rpm > 0 ? esc(num(rpm)) + ' req/min' : 'none') + '</b>';
+    $('fact-budget').innerHTML = 'Monthly budget: <b>' + (budget > 0 ? esc(num(used)) + ' / ' + esc(num(budget)) + ' tokens' : 'no limit') + '</b>';
+    setDataState($('fact-budget'), bState);
+    var lastAt = newestRequestTime(allRows);
+    $('fact-last').innerHTML = 'Last request: <b>' + (lastAt ? esc(fmtShortTime(lastAt)) : 'none yet') + '</b>';
+    var meta = total > allRows.length
+      ? ('Showing newest ' + num(allRows.length) + ' of ' + num(total) + ' logged requests')
+      : ('Showing ' + num(allRows.length) + ' logged ' + (allRows.length === 1 ? 'request' : 'requests'));
+    $('usage-meta').textContent = meta;
+    $('filter-count-all').textContent = num(allRows.length);
+    $('filter-count-ok').textContent = num(okRows);
+    $('filter-count-error').textContent = num(allRows.length - okRows);
+    renderUsageTable();
+    $('usage-export').disabled = false;
+    $('usage-updated').textContent = 'Updated ' + fmtClockNow();
+  }
+  function activeFeedbackText(data){
+    var total = Number((data && data.totals && data.totals.requests) || 0);
+    return total > 0 ? 'Key active — usage loaded.' : 'Key active — no logged requests yet.';
+  }
+  async function loadUsage(){
+    var key = keyValue();
+    var seq = ++usageSeq;
+    if(!key){ hideUsage(); return; }
+    if(key !== usageKey){
+      $('usage-body').classList.add('hidden');
+      $('usage-message').classList.add('hidden');
+      setKeyFeedback('pending', 'Checking key…');
+    }
+    var skEl = $('usage-skeleton');
+    var showSkeleton = key !== usageKey && !(usageData && usageKey === key);
+    if(skEl){
+      skEl.classList.toggle('hidden', !showSkeleton);
+      if(showSkeleton){
+        $('usage-panel').classList.remove('hidden');
+        $('usage-message').classList.add('hidden');
+      }
+    }
+    var r = await gatewayFetch('/usage', { headers: { 'Authorization': 'Bearer ' + key }, cache: 'no-store' }, 'Could not load usage');
+    if(seq !== usageSeq) return;
+    if(skEl) skEl.classList.add('hidden');
+    if(!r.ok){
+      usageKey = '';
+      usageData = null;
+      usageSig = '';
+      $('usage-body').classList.add('hidden');
+      showUsageError(r.error);
+      if(Number((r.error || {}).status || 0) === 401) setKeyFeedback('bad', 'This key was rejected — it may be wrong, revoked, or removed. Check the key or ask the operator.');
+      else setKeyFeedback('bad', 'Could not check this key right now — see the details in the usage panel below.');
+      return;
+    }
+    var data = r.data || {};
+    var sig = JSON.stringify(data);
+    var same = !!(usageData && usageKey === key && sig === usageSig);
+    usageKey = key;
+    $('usage-panel').classList.remove('hidden');
+    $('usage-message').classList.add('hidden');
+    $('usage-message').className = 'result hidden';
+    if(same){
+      $('usage-updated').textContent = 'Updated ' + fmtClockNow();
+      if($('key-feedback').dataset.state !== 'ok') setKeyFeedback('ok', activeFeedbackText(data));
+      return;
+    }
+    usageSig = sig;
+    renderUsage(data);
+    $('usage-body').classList.remove('hidden');
+    setKeyFeedback('ok', activeFeedbackText(data));
+  }
+  $('toggle-key').addEventListener('click', function(){
+    var input = $('key');
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    this.textContent = show ? 'Hide' : 'Show';
+    this.setAttribute('aria-label', show ? 'Hide API key' : 'Show API key');
+    this.setAttribute('aria-pressed', show ? 'true' : 'false');
+    input.focus();
+  });
+  function queueUsageCheck(){
+    clearTimeout(keyUsageTimer);
+    var key = keyValue();
+    var valid = /^sk-gw-[A-Za-z0-9_-]{20,}$/.test(key);
+    var nextAuth = valid ? key : '';
+    if(nextAuth !== rtKey){ rtKey = nextAuth; rtSendAuth(); }
+    if(key !== usageKey){ usageSeq++; hideUsage(); }
+    if(!key){ setIdleFeedback(); return; }
+    if(!valid){
+      if(!/^sk-gw-/.test(key) && /^sk-gw-/i.test(key)){
+        setKeyFeedback('warn', 'Client keys start with lowercase sk-gw- — check for autocapitalization.');
+      } else if(!/^sk-gw-/.test(key) && key.length >= 3 && 'sk-gw-'.indexOf(key.toLowerCase()) !== 0){
+        setKeyFeedback('warn', 'That doesn\'t look like a gateway key — client keys start with sk-gw-.');
+      } else {
+        setKeyFeedback('idle', 'Keep typing — the key check starts automatically once the key is complete.');
+      }
+      return;
+    }
+    if(key === usageKey && usageData){
+      if($('key-feedback').dataset.state !== 'ok') setKeyFeedback('ok', activeFeedbackText(usageData));
+      return;
+    }
+    setKeyFeedback('pending', 'Checking key…');
+    keyUsageTimer = setTimeout(function(){ loadUsage(); }, 450);
+  }
+  $('key').addEventListener('input', queueUsageCheck);
+  $('key').addEventListener('change', queueUsageCheck);
+  ['all','ok','error'].forEach(function(f){
+    $('usage-filter-' + f).addEventListener('click', function(){ setUsageFilter(f); });
+  });
+  function csvCell(value){
+    var text = String(value == null ? '' : value);
+    if(/^[=+\-@\t\r]/.test(text)) text = "'" + text;
+    return '"' + text.replace(/"/g, '""') + '"';
+  }
+  $('usage-export').addEventListener('click', function(){
+    var btn = $('usage-export');
+    var rows = filteredUsageRows();
+    if(!rows.length){
+      btn.textContent = 'No rows to export';
+      setTimeout(function(){ btn.textContent = 'Export CSV'; }, 1600);
+      return;
+    }
+    var header = ['Time', 'Model', 'Endpoint', 'Status', 'Duration (ms)', 'Prompt tokens', 'Completion tokens', 'Total tokens'];
+    var lines = [header.map(csvCell).join(',')].concat(rows.map(function(x){
+      return [
+        x.created_at || '',
+        x.model || '',
+        (String(x.method || '') + ' ' + String(x.path || '')).trim(),
+        Number(x.status || 0),
+        Number(x.duration_ms || 0),
+        Number(x.prompt_tokens || 0),
+        Number(x.completion_tokens || 0),
+        Number(x.total_tokens || 0)
+      ].map(csvCell).join(',');
+    }));
+    var blob = new Blob([lines.join('\r\n') + '\r\n'], { type: 'text/csv;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = 'gateway-usage-' + new Date().toISOString().slice(0, 10) + (usageFilter === 'all' ? '' : '-' + usageFilter) + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(function(){ URL.revokeObjectURL(url); }, 1000);
+    btn.textContent = 'Exported ' + rows.length;
+    setTimeout(function(){ btn.textContent = 'Export CSV'; }, 1600);
+  });
+  $('clear-all').addEventListener('click', function(){
+    clearTimeout(keyUsageTimer);
+    usageSeq++;
+    $('key').value = '';
+    rtKey = '';
+    rtSendAuth();
+    $('key').type = 'password';
+    $('toggle-key').textContent = 'Show';
+    $('toggle-key').setAttribute('aria-label', 'Show API key');
+    $('toggle-key').setAttribute('aria-pressed', 'false');
+    $('usage-message').className = 'result hidden';
+    $('usage-message').innerHTML = '';
+    hideUsage();
+    setIdleFeedback();
+    $('key').focus();
+  });
+
+  // Page-wide cursor spotlight (fine pointers only).
+  (function(){
+    if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+    var rm = window.matchMedia('(prefers-reduced-motion: reduce)');
+    if(rm && rm.matches) return;
+    var el = document.getElementById('bg-spotlight');
+    if(!el) return;
+    var x = -400, y = -400, tx = x, ty = y, raf = 0;
+    function tick(){
+      raf = 0;
+      x += (tx - x) * 0.16; y += (ty - y) * 0.16;
+      el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
+      if(Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5) raf = requestAnimationFrame(tick);
+    }
+    function queue(){ if(!raf) raf = requestAnimationFrame(tick); }
+    window.addEventListener('pointermove', function(ev){
+      tx = ev.clientX; ty = ev.clientY;
+      el.style.opacity = '1';
+      queue();
+    }, { passive: true });
+    document.documentElement.addEventListener('pointerleave', function(){ el.style.opacity = '0'; });
+  })();
+})();
+</script>
+</body>
+</html>
