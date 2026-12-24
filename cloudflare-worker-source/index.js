@@ -2217,7 +2217,7 @@ admin.get("/api/overview", async (c) => {
         })),
         settings: settingsMap,
         activity: Array.isArray(analyticsData.activity) ? analyticsData.activity : [],
-        provider_key_configured: Boolean(validProviderKey(providerKey) || validProviderKey(c.env.PROVIDER_API_KEY))
+        provider_key_configured: Boolean(validProviderKey(providerKey) || validProviderKey(c.env.PROVIDER_API_KEY) || validProviderKey(c.env.TOKENROUTER_API_KEY))
       });
     } catch (err) {
       if (isD1ReadLimitError(err)) throw err;
@@ -2361,7 +2361,7 @@ admin.get("/api/overview", async (c) => {
     })),
     settings: settingsMap,
     activity: activity.results || [],
-    provider_key_configured: Boolean(validProviderKey(providerKey) || validProviderKey(c.env.PROVIDER_API_KEY))
+    provider_key_configured: Boolean(validProviderKey(providerKey) || validProviderKey(c.env.PROVIDER_API_KEY) || validProviderKey(c.env.TOKENROUTER_API_KEY))
   });
 });
 admin.post("/api/keys", async (c) => {
@@ -3218,7 +3218,7 @@ app.post("/v1/chat/completions", async (c) => {
   const auth = await authenticate(c);
   if (!auth.ok) return json(c, { error: { message: auth.error, type: "authentication_error", hint: "Ask the gateway operator for a valid client API key and send it as Authorization: Bearer sk-ozollm-... on every /v1/* request." } }, 401);
   const settings = auth.settings;
-  const providerApiKey = validProviderKey(settings.TOKENROUTER_API_KEY) || validProviderKey(c.env.PROVIDER_API_KEY);
+  const providerApiKey = validProviderKey(settings.TOKENROUTER_API_KEY) || validProviderKey(c.env.PROVIDER_API_KEY) || validProviderKey(c.env.TOKENROUTER_API_KEY);
   if (!providerApiKey) return json(c, { error: { message: "TOKENROUTER_API_KEY is not configured in Admin Provider settings or PROVIDER_API_KEY environment secret", type: "configuration_error", code: "provider_key_not_configured", hint: "The gateway operator needs to configure the provider API key in Admin Provider settings or as the PROVIDER_API_KEY Worker secret." } }, 503);
   const budgetResponse = budgetExceededResponse(c, auth.key);
   if (budgetResponse) return budgetResponse;
@@ -3827,7 +3827,7 @@ app.post("/v1/messages", async (c) => {
   const auth = await authenticate(c);
   if (!auth.ok) return json(c, anthropicErrorBody(auth.error, "authentication_error"), 401);
   const settings = auth.settings;
-  const providerApiKey = validProviderKey(settings.TOKENROUTER_API_KEY) || validProviderKey(c.env.PROVIDER_API_KEY);
+  const providerApiKey = validProviderKey(settings.TOKENROUTER_API_KEY) || validProviderKey(c.env.PROVIDER_API_KEY) || validProviderKey(c.env.TOKENROUTER_API_KEY);
   if (!providerApiKey) {
     return json(c, anthropicErrorBody("TOKENROUTER_API_KEY is not configured in Admin Provider settings or PROVIDER_API_KEY environment secret", "api_error"), 503);
   }
