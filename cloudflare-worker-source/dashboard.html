@@ -198,6 +198,9 @@ main [id]{scroll-margin-top:calc(var(--topbar-h) + var(--subnav-h,50px) + 14px)}
   display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--surface);
   border-radius:12px;padding:6px 7px 6px 12px;min-width:0;max-width:100%;box-shadow:0 1px 2px rgba(0,0,0,.25);
 }
+.head-chips{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:flex-end;min-width:0}
+.db-chip code{color:var(--ok-ink)}
+.db-chip.is-warn code{color:var(--warn-ink)}
 .base-chip-label{font-family:var(--mono);font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);flex:none}
 .base-chip code{font-family:var(--mono);font-size:11.5px;color:var(--accent-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
 .base-chip button{flex:none}
@@ -301,6 +304,10 @@ input:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px rgba(13
 .setup-notes summary:hover{color:var(--ink)}
 .setup-notes-body{padding:4px 0 0 20px;max-width:860px}
 .setup-notes-body .help{margin-top:7px}
+.create-presets{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap;margin:0 0 13px}
+.create-presets-label{color:var(--soft);font-size:11.5px;font-weight:600;letter-spacing:.01em}
+.create-presets .segmented{flex-wrap:wrap}
+.create-preset-hint{margin-left:auto;font-size:11px}
 .create-row{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr) auto;gap:12px;align-items:end}
 .create-row .field{margin-bottom:0;min-width:0}
 .create-submit button{width:100%;min-width:126px;min-height:38px}
@@ -433,6 +440,20 @@ td code{font-family:var(--mono);font-size:11px;color:var(--accent-ink);backgroun
 .clients-empty{color:var(--muted);font-size:12px;line-height:1.6;padding:4px 0}
 
 /* Diagnostics */
+.diag-toolbar{display:flex;align-items:center;gap:8px 12px;flex-wrap:wrap;margin:0 0 12px}
+.diag-toolbar .segmented{flex-wrap:wrap}
+.diag-toolbar .hint{font-size:11px}
+.diag-list{display:flex;flex-direction:column;gap:8px}
+.diag-row{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;width:100%;text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);color:var(--ink);cursor:pointer;box-shadow:none;font:inherit;min-height:0}
+.diag-row:hover{border-color:var(--line-strong);background:var(--surface-3)}
+.diag-row-main{min-width:0;display:flex;flex-direction:column;gap:4px;flex:1 1 auto}
+.diag-row-top{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.diag-row-title{font-weight:650;font-size:12.5px;color:var(--ink);overflow-wrap:anywhere}
+.diag-row-meta{font-size:11px;color:var(--muted);line-height:1.5;overflow-wrap:anywhere}
+.diag-row-msg{font-family:var(--mono);font-size:11px;color:var(--soft);line-height:1.5;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.diag-row-side{font-family:var(--mono);font-size:11px;color:var(--accent-ink);white-space:nowrap;flex:none;padding-top:2px}
+.diag-actions{margin-top:10px;display:flex;gap:8px;flex-wrap:wrap}
+.diag-actions button{padding:6px 12px;font-size:11.5px;min-height:32px}
 .diag-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
 .diag-item{border:1px solid var(--line);border-radius:12px;padding:11px 13px;background:var(--surface-2);min-width:0}
 .diag-label{color:var(--muted);font-size:10px;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -474,7 +495,12 @@ html.dialog-open{overflow:hidden}
 }
 .req-close:hover{background:var(--surface-3);border-color:var(--line-strong);color:var(--ink)}
 .req-close svg{width:16px;height:16px;display:block}
+.req-dialog-tabs{display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:10px 20px;border-bottom:1px solid var(--line-soft);flex:none;background:var(--surface-2)}
+.req-dialog-tabs .segmented{flex-wrap:wrap}
+.req-dialog-tabs .hint{font-size:11px;line-height:1.5}
 .req-dialog-body{padding:16px 20px 18px;overflow-y:auto;display:flex;flex-direction:column;gap:14px;min-height:0;scrollbar-width:thin;scrollbar-color:var(--line-strong) transparent;overscroll-behavior:contain}
+.req-json{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--code-bg);color:var(--soft);font-family:var(--mono);font-size:11.5px;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;overflow:auto;max-height:52vh;tab-size:2}
+.req-empty{border:1px dashed var(--line-strong);border-radius:12px;padding:11px 13px;color:var(--muted);font-size:12px;background:var(--surface-2)}
 .req-dialog-body::-webkit-scrollbar{width:8px}
 .req-dialog-body::-webkit-scrollbar-track{background:transparent}
 .req-dialog-body::-webkit-scrollbar-thumb{background:var(--line-strong);border-radius:999px;border:2px solid var(--surface)}
@@ -497,7 +523,13 @@ html.dialog-open{overflow:hidden}
 .req-hint{border:1px solid var(--accent-line);border-left:3px solid var(--accent);border-radius:0 10px 10px 0;background:var(--accent-soft);padding:9px 12px;font-size:12px;line-height:1.6;color:var(--soft)}
 .req-hint strong{color:var(--accent-ink);font-weight:600}
 .req-dialog-foot{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px 20px 15px;border-top:1px solid var(--line-soft);flex:none;background:var(--surface)}
+.req-dialog-foot-actions{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .key-dialog{width:min(560px,calc(100vw - 32px))}
+.confirm-dialog{width:min(460px,calc(100vw - 32px))}
+.confirm-dialog .req-dialog-body{padding:15px 20px 17px;gap:0}
+.confirm-message{font-size:13px;line-height:1.65;color:var(--soft)}
+.confirm-dialog .req-dialog-foot{justify-content:flex-end}
+.confirm-dialog #confirm-ok{min-width:96px;justify-content:center}
 .key-dialog form{display:flex;flex-direction:column;min-height:0;flex:1}
 .key-dialog .req-dialog-foot{justify-content:flex-end}
 .key-dialog .key-box code{padding:10px 12px;font-size:12px;line-height:1.5}
@@ -527,7 +559,7 @@ footer code{font-family:var(--mono);color:var(--soft);font-size:11px}
 /* Admin sign-in */
 .auth-shell{
   position:relative;min-height:100vh;display:flex;align-items:center;justify-content:center;
-  padding:34px 18px;isolation:isolate;overflow:hidden;background:#070911;
+  padding:34px 18px;isolation:isolate;overflow:hidden;background:rgba(7,9,17,.55);
 }
 .ascii-field{position:absolute;inset:0;width:100%;height:100%;z-index:0;pointer-events:none;opacity:0;transition:opacity .9s ease}
 .ascii-field.is-ready{opacity:.92}
@@ -643,6 +675,7 @@ footer code{font-family:var(--mono);color:var(--soft);font-size:11px}
   .panel{padding:17px 15px;border-radius:16px}
   .notice{padding:11px 12px;font-size:11.5px}
   .page-head{align-items:flex-start;flex-direction:column;gap:12px}
+  .head-chips{width:100%;justify-content:flex-start}
   .base-chip{width:100%}
   .base-chip code{flex:1}
   .stats{gap:10px}
@@ -735,6 +768,8 @@ footer code{font-family:var(--mono);color:var(--soft);font-size:11px}
 @media(max-width:560px){
   .req-dialog,.key-dialog{width:calc(100vw - 12px);max-height:90vh;border-radius:16px}
   .req-dialog-head{padding:14px 14px 12px}
+  .req-dialog-tabs{padding:9px 14px}
+  .req-dialog-tabs .hint{display:none}
   .req-dialog-body{padding:12px 14px 14px}
   .req-dialog-foot{padding:10px 14px 12px}
   .req-grid{grid-template-columns:minmax(0,1fr)}
@@ -909,16 +944,9 @@ body::after{
 @media(max-width:760px){.bg-aurora{display:none}}
 
 /* ===== Dot grid pattern (animated, seamless pan) ===== */
-.bg-dots{
-  position:fixed;inset:-26px;z-index:-1;pointer-events:none;opacity:.4;
-  background-image:radial-gradient(rgba(139,124,255,.11) 1px,transparent 1.5px);
-  background-size:26px 26px;
-  -webkit-mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.5) 100%);
-  mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.5) 100%);
-  animation:dotsPan 70s linear infinite;will-change:transform;
-}
-@keyframes dotsPan{from{transform:translate3d(0,0,0)}to{transform:translate3d(-26px,-26px,0)}}
-@media(max-width:640px){.bg-dots{opacity:.28}}
+.bg-dots{position:fixed;inset:0 0 0 -700px;z-index:-1;pointer-events:none;opacity:.85;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='700' height='240' viewBox='0 0 700 240'%3E%3Cg fill='none' stroke-width='1.5'%3E%3Cpath d='M0 40C175 12 175 12 350 40C525 68 525 68 700 40' stroke='%238b7cff' stroke-opacity='0.17'/%3E%3Cpath d='M0 120C175 148 175 148 350 120C525 92 525 92 700 120' stroke='%2367e8f9' stroke-opacity='0.12'/%3E%3Cpath d='M0 200C175 172 175 172 350 200C525 228 525 228 700 200' stroke='%23a78bfa' stroke-opacity='0.1'/%3E%3C/g%3E%3C/svg%3E");background-size:700px 240px;-webkit-mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.35) 100%);mask-image:linear-gradient(180deg,#000 0%,#000 55%,rgba(0,0,0,.35) 100%);animation:waveDrift 38s linear infinite;will-change:transform}
+@keyframes waveDrift{from{transform:translate3d(0,0,0)}to{transform:translate3d(-700px,0,0)}}
+@media(max-width:640px){.bg-dots{animation:none;opacity:.28}}
 
 /* ===== Typography scale ===== */
 :root{
@@ -934,7 +962,6 @@ small,.hint,.help,.panel-sub,.setup-sub{font-size:var(--fs-sm)}
 h1,h2,h3{letter-spacing:-.02em}
 code,pre{font-variant-ligatures:none}
 /* ===== Interactive dot field (Antigravity-style cursor tracking) ===== */
-.bg-dot-canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;opacity:.85}
 /* ===== Mobile header ===== */
 @media(max-width:860px){
   .topbar-inner{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
@@ -946,7 +973,6 @@ code,pre{font-variant-ligatures:none}
 /* ===== Motion restraint (calmer ambience) ===== */
 .bg-aurora{opacity:.42;animation-duration:150s}
 body::after{animation-duration:60s}
-.bg-dot-canvas{opacity:.7}
 @keyframes uxIn{from{opacity:0;transform:translate3d(0,10px,0)}to{opacity:1;transform:none}}
 
 /* ===== Toast redesign ===== */
@@ -971,6 +997,40 @@ main.app-loading .stat::before{
   opacity:1;background:linear-gradient(90deg,rgba(18,21,29,.3) 30%,rgba(139,124,255,.1) 50%,rgba(18,21,29,.3) 70%);
   background-size:200% 100%;animation:skSweep 1.4s linear infinite;
 }
+/* Mobile comfort: safe areas, lighter compositing over the animated login field. */
+@media(max-width:860px){
+  .top-actions{padding-left:max(16px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+  .auth-card{-webkit-backdrop-filter:none;backdrop-filter:none;background:rgba(15,18,26,.93)}
+}
+@media(max-width:640px){
+  main{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(34px,env(safe-area-inset-bottom))}
+}
+@media(max-width:620px){
+  .auth-shell{padding-left:max(14px,env(safe-area-inset-left));padding-right:max(14px,env(safe-area-inset-right));padding-bottom:max(22px,env(safe-area-inset-bottom))}
+}
+@media(max-width:380px){
+  .top-actions{padding-left:max(12px,env(safe-area-inset-left));padding-right:max(16px,env(safe-area-inset-right))}
+}
+/* ===== Buy me a coffee (KHQR card) ===== */
+.coffee-qr{display:inline-flex;flex-direction:column;align-items:center;gap:7px;flex:none;text-decoration:none;-webkit-tap-highlight-color:transparent}
+.coffee-qr-img{display:block;width:118px;height:auto;border-radius:12px;box-shadow:0 12px 26px -16px rgba(0,0,0,.6);transition:transform .15s,box-shadow .15s}
+.coffee-qr:hover .coffee-qr-img,.coffee-qr:focus-visible .coffee-qr-img{transform:translateY(-2px);box-shadow:0 18px 30px -16px rgba(0,0,0,.7)}
+.coffee-qr-cap{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:600;color:var(--muted);transition:color .15s}
+.coffee-qr-cap svg{width:12px;height:12px;flex:none}
+.coffee-qr:hover .coffee-qr-cap{color:var(--accent-ink,var(--accent))}
+.coffee-qr:focus-visible{outline:none}
+.coffee-qr:focus-visible .coffee-qr-img{outline:2px solid var(--accent);outline-offset:3px}
+
+/* ===== Cursor: dot + trailing ring ===== */
+.cursor-dot,.cursor-ring{position:fixed;top:0;left:0;z-index:9999;pointer-events:none;border-radius:50%;opacity:0;will-change:transform}
+.cursor-dot{width:7px;height:7px;margin:-3.5px 0 0 -3.5px;background:#b9afff;box-shadow:0 0 12px 2px rgba(139,124,255,.55);transition:opacity .25s}
+.cursor-ring{width:34px;height:34px;margin:-17px 0 0 -17px;border:1.5px solid rgba(139,124,255,.55);transition:opacity .25s,width .18s ease,height .18s ease,margin .18s ease,border-color .18s ease,background .18s ease}
+.cursor-ring.is-hover{width:54px;height:54px;margin:-27px 0 0 -27px;border-color:rgba(185,175,255,.85);background:rgba(139,124,255,.09)}
+.cursor-ring.is-down{width:24px;height:24px;margin:-12px 0 0 -12px;border-color:rgba(185,175,255,.9)}
+html.has-cursor-fx *{cursor:none!important}
+html.has-cursor-fx input,html.has-cursor-fx textarea,html.has-cursor-fx select{cursor:text!important}
+html.has-cursor-fx:has(dialog[open]) *{cursor:auto!important}
+@media(pointer:coarse){.cursor-dot,.cursor-ring{display:none}}
 </style>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -979,11 +1039,9 @@ main.app-loading .stat::before{
 <body>
 <div class="bg-aurora" aria-hidden="true"></div>
 <div class="bg-dots" aria-hidden="true"></div>
-<canvas class="bg-dot-canvas" id="bg-dot-canvas" aria-hidden="true"></canvas>
 <div class="bg-spotlight" id="bg-spotlight" aria-hidden="true"></div>
 <section id="login-view" class="auth-shell" aria-labelledby="login-title">
-  <canvas id="ascii-field" class="ascii-field" aria-hidden="true"></canvas>
-  <div class="auth-wrap">
+    <div class="auth-wrap">
     <div class="auth-card">
       <div class="auth-inner">
         <div class="auth-brand">
@@ -1074,10 +1132,16 @@ main.app-loading .stat::before{
         <h2 class="page-title">Gateway overview</h2>
         <p class="page-sub">Requests, token usage, and key health across the gateway.</p>
       </div>
-      <div class="base-chip">
-        <span class="base-chip-label">Base URL</span>
-        <code id="api-base">/v1</code>
-        <button type="button" class="ghost small" id="copy-base-btn">Copy</button>
+      <div class="head-chips">
+        <div class="base-chip db-chip" id="db-chip" title="Active gateway database backend">
+          <span class="base-chip-label">Database</span>
+          <code id="db-backend">—</code>
+        </div>
+        <div class="base-chip">
+          <span class="base-chip-label">Base URL</span>
+          <code id="api-base">/v1</code>
+          <button type="button" class="ghost small" id="copy-base-btn">Copy</button>
+        </div>
       </div>
     </div>
     <div class="stats" aria-label="Overview stats">
@@ -1183,6 +1247,17 @@ main.app-loading .stat::before{
       </div>
     </div>
     <form id="create-form">
+      <div class="create-presets">
+        <span class="create-presets-label" id="key-preset-label">Limit preset</span>
+        <div class="segmented" id="key-presets" role="group" aria-labelledby="key-preset-label">
+          <button type="button" data-key-preset="unlimited" class="active" aria-pressed="true">Unlimited</button>
+          <button type="button" data-key-preset="trial" aria-pressed="false">Free trial</button>
+          <button type="button" data-key-preset="standard" aria-pressed="false">Standard</button>
+          <button type="button" data-key-preset="high" aria-pressed="false">High volume</button>
+          <button type="button" data-key-preset="custom" aria-pressed="false">Custom</button>
+        </div>
+        <span class="hint create-preset-hint" id="key-preset-hint" aria-live="polite">No rate limit or token budget.</span>
+      </div>
       <div class="create-row">
         <div class="field create-name"><label for="keyname">Key name</label><input id="keyname" maxlength="80" placeholder="My application" autocomplete="off" required></div>
         <div class="field"><label for="keyrpm">Rate limit <span class="label-note">req/min</span></label><input id="keyrpm" type="number" min="0" step="1" inputmode="numeric" placeholder="Unlimited"></div>
@@ -1227,6 +1302,14 @@ main.app-loading .stat::before{
       <h2>Upstream error diagnostics</h2>
       <span class="hint" id="diag-summary">Loading…</span>
     </div>
+    <div class="diag-toolbar">
+      <div class="segmented" id="diag-views" role="group" aria-label="Diagnostics view">
+        <button type="button" data-diag-view="latest" class="active" aria-pressed="true">Latest error</button>
+        <button type="button" data-diag-view="recent" aria-pressed="false">Recent errors</button>
+        <button type="button" data-diag-view="summary" aria-pressed="false">By error code</button>
+      </div>
+      <span class="hint" id="diag-view-hint" aria-live="polite">Inspect the most recent failed request.</span>
+    </div>
     <div id="diag-content"><div class="diag-empty">Loading latest error…</div></div>
   </section>
 
@@ -1270,6 +1353,10 @@ main.app-loading .stat::before{
 
   <footer>
     <span>API endpoint <code id="footer-endpoint">/v1</code> · live updates over WebSocket · session expires <span id="session-expires">—</span></span>
+    <a class="coffee-qr" href="https://pay.ababank.com/oRF8/k45zos8k" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee - scan the KHQR with any banking app">
+      <img class="coffee-qr-img" src="data:image/png;base64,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" width="360" height="493" alt="KHQR payment QR for KIMHENG CHUO - scan to buy me a coffee">
+      <span class="coffee-qr-cap"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a3 3 0 1 1 0 6h-1"/><path d="M3 8h14v6a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z"/><path d="M6 2v2"/><path d="M10 2v2"/><path d="M14 2v2"/></svg>Buy me a coffee</span>
+    </a>
     <span id="last-updated"></span>
   </footer>
 </main>
@@ -1288,9 +1375,20 @@ main.app-loading .stat::before{
       </button>
     </div>
   </div>
+  <div class="req-dialog-tabs">
+    <div class="segmented" id="req-views" role="group" aria-label="Request detail view">
+      <button type="button" data-req-view="overview" class="active" aria-pressed="true">Overview</button>
+      <button type="button" data-req-view="diagnostics" aria-pressed="false">Diagnostics</button>
+      <button type="button" data-req-view="raw" aria-pressed="false">Raw JSON</button>
+    </div>
+    <span class="hint" id="req-view-hint" aria-live="polite">Summary of status, model, tokens, and client.</span>
+  </div>
   <div class="req-dialog-body" id="req-dialog-body"></div>
   <div class="req-dialog-foot">
-    <button type="button" class="ghost small" id="req-copy">Copy details</button>
+    <div class="req-dialog-foot-actions">
+      <button type="button" class="ghost small" id="req-copy">Copy details</button>
+      <button type="button" class="ghost small" id="req-copy-json">Copy JSON</button>
+    </div>
     <button type="button" class="ghost small" id="req-close-foot">Close</button>
   </div>
 </dialog>
@@ -1329,8 +1427,8 @@ main.app-loading .stat::before{
       <div class="req-grid" id="topup-summary"></div>
       <div class="field topup-field">
         <div class="segmented topup-mode" role="group" aria-label="Budget change mode">
-          <button type="button" data-topup-mode="add" class="active">Add tokens</button>
-          <button type="button" data-topup-mode="set">Set exact</button>
+          <button type="button" data-topup-mode="add" class="active" aria-pressed="true">Add tokens</button>
+          <button type="button" data-topup-mode="set" aria-pressed="false">Set exact</button>
         </div>
         <label for="topup-amount" id="topup-amount-label">Tokens to add</label>
         <input id="topup-amount" type="number" min="1" step="1" inputmode="numeric" placeholder="e.g. 500000" autocomplete="off">
@@ -1351,8 +1449,29 @@ main.app-loading .stat::before{
   </form>
 </dialog>
 
+<dialog id="confirm-dialog" class="req-dialog confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+  <div class="req-dialog-head">
+    <div class="req-dialog-heading">
+      <h3 id="confirm-title">Confirm action</h3>
+      <p class="req-dialog-sub" id="confirm-sub"></p>
+    </div>
+    <div class="req-dialog-head-right">
+      <button type="button" class="req-close" id="confirm-close" aria-label="Close confirmation" title="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="req-dialog-body">
+    <div class="confirm-message" id="confirm-message"></div>
+  </div>
+  <div class="req-dialog-foot">
+    <button type="button" class="ghost small" id="confirm-cancel">Cancel</button>
+    <button type="button" class="danger small" id="confirm-ok">Confirm</button>
+  </div>
+</dialog>
+
 <script>
-var state = { overview: null, logs: [], logsLoaded: false, filter: 'all', keyFilter: 'all', search: '', page: 1, pageSize: 50, lastKey: '', loading: false, retryTimer: null, authUser: '', sessionExpires: '' };
+var state = { overview: null, logs: [], logsLoaded: false, filter: 'all', keyFilter: 'all', search: '', page: 1, pageSize: 50, lastKey: '', loading: false, reloadQueued: false, retryTimer: null, authUser: '', sessionExpires: '', diagView: 'latest', lastDiag: null };
 var toastTimer;
 function $(id){ return document.getElementById(id); }
 function esc(s){
@@ -1429,6 +1548,7 @@ function resetProviderToggle(){
   if(btn){ btn.textContent = 'Show'; btn.setAttribute('aria-label', 'Show provider API key'); btn.setAttribute('aria-pressed', 'false'); }
 }
 function showLogin(message){
+  if(confirmDialog && confirmDialog.open) settleConfirm(false);
   if(requestDialog && requestDialog.open) requestDialog.close();
   if(keyDialog && keyDialog.open) keyDialog.close();
   if(topupDialog && topupDialog.open) topupDialog.close();
@@ -1436,12 +1556,19 @@ function showLogin(message){
   if(typeof adminRealtime !== 'undefined' && adminRealtime) adminRealtime.disconnect();
   state.authUser = '';
   state.sessionExpires = '';
+  state.lastKey = '';
+  state.lastDiag = null;
+  state.reloadQueued = false;
   pendingLiveReload = false;
   if(state.retryTimer){ clearTimeout(state.retryTimer); state.retryTimer = null; }
   state.loading = false;
   state.overview = null;
   state.logs = [];
   state.logsLoaded = false;
+  var lastKeyEl = $('keyvalue');
+  if(lastKeyEl) lastKeyEl.textContent = '';
+  var newKeyWrap = $('newkey');
+  if(newKeyWrap) newKeyWrap.classList.add('hidden');
   $('app-header').classList.add('hidden');
   $('app-subnav').classList.add('hidden');
   $('app-main').classList.add('hidden');
@@ -1518,7 +1645,9 @@ async function api(path, opts){
   if(!r.ok){
     var msg = d && d.error;
     if(msg && typeof msg === 'object') msg = msg.message || 'Request failed';
-    throw new Error(msg || ('Admin API error (' + r.status + ')'));
+    var err = new Error(msg || ('Admin API error (' + r.status + ')'));
+    err.status = r.status;
+    throw err;
   }
   if(d == null) throw new Error('Unexpected non-JSON response from the admin API.');
   return d;
@@ -1584,6 +1713,35 @@ function renderSettings(d, force){
   $('providerkey-status-text').textContent = d.provider_key_configured
     ? 'Provider key configured'
     : 'Provider key not configured';
+  var db = d.database || {};
+  var dbChip = $('db-chip');
+  var dbLabel = $('db-backend');
+  if(dbLabel){
+    var dbName = db.backend === 'supabase' ? 'Supabase' : db.backend === 'd1' ? 'Cloudflare D1' : '—';
+    var dbFailover = Boolean(db.failover_active);
+    dbLabel.textContent = dbFailover ? dbName + ' (failover)' : dbName;
+    if(dbChip){
+      dbChip.className = 'base-chip db-chip' + ((db.warning || dbFailover) ? ' is-warn' : '');
+      var dbTitle = 'Active gateway database: ' + dbName;
+      if(db.primary_backend) dbTitle += ' · primary: ' + (db.primary_backend === 'supabase' ? 'Supabase' : 'Cloudflare D1');
+      if(db.override && db.override !== 'auto') dbTitle += ' · DB_BACKEND=' + db.override;
+      if(db.failover_enabled && !dbFailover) dbTitle += ' · automatic D1 failover armed';
+      if(db.standby_mirror_enabled) dbTitle += ' · Supabase standby mirroring active';
+      if(dbFailover){
+        if(db.failover_reason) dbTitle += ' · failover: ' + db.failover_reason;
+        if(db.failover_since) dbTitle += ' since ' + db.failover_since;
+        if(db.failover_retry_at) dbTitle += ' · retry ' + db.failover_retry_at;
+        if(db.failover_message) dbTitle += ' · ' + db.failover_message;
+      }
+      if(db.last_recovery_at) dbTitle += ' · last recovery: ' + db.last_recovery_at;
+      if(db.last_switch_migration_at) dbTitle += ' · last switch migration: ' + db.last_switch_migration_at;
+      if(db.standby_sync_error) dbTitle += ' · standby sync error: ' + db.standby_sync_error;
+      if(db.switch_migration_error) dbTitle += ' · switch migration error: ' + db.switch_migration_error;
+      if(db.override && db.override !== 'auto' && db.configured_backend && db.configured_backend !== db.backend) dbTitle += ' · configured: ' + db.configured_backend;
+      if(db.warning) dbTitle += ' — ' + db.warning;
+      dbChip.title = dbTitle;
+    }
+  }
 }
 function currentPeriod(){ return new Date().toISOString().slice(0, 7); }
 function fmtLimit(rpm){
@@ -1633,7 +1791,10 @@ function keyActionsHTML(k){
   var id = esc(k.id);
   var name = esc(k.name || 'API key');
   var html = '<button type="button" class="secondary small" data-view-key="' + id + '" title="View this key and its client connections">View key</button>';
-  if(k.revoked_at) return html;
+  if(k.revoked_at){
+    html += '<button type="button" class="small icon-action danger-action" data-delete-key="' + id + '" aria-label="Delete key ' + name + '" title="Delete revoked key">' + ICON_TRASH + '<span class="btn-label">Delete</span></button>';
+    return html;
+  }
   html += '<button type="button" class="secondary small icon-action" data-rename-key="' + id + '" aria-label="Rename key ' + name + '" title="Rename this key">' + ICON_PENCIL + '<span class="btn-label">Rename</span></button>';
   if(Number(k.monthly_token_budget || 0) > 0){
     html += '<button type="button" class="small accent-btn" data-topup-key="' + id + '" title="Add tokens to this key\'s monthly budget">Add tokens</button>';
@@ -1696,7 +1857,7 @@ function startKeyRename(id){
   input.addEventListener('blur', function(){ if(!settled) commit(); });
 }
 function keyClientsMap(d){
-  var map = {};
+  var map = Object.create(null);
   ((d && d.clients) || []).forEach(function(row){
     var id = String(row.api_key_id || '');
     if(!id) return;
@@ -1753,10 +1914,10 @@ function renderKeys(d){
 }
 function renderClients(d){
   var rows = (d && d.clients) || [];
-  var byClient = {};
+  var byClient = Object.create(null);
   rows.forEach(function(row){
     var name = row.client_name || 'Unknown';
-    if(!byClient[name]) byClient[name] = { name: name, requests: 0, last_seen: '', keys: {} };
+    if(!byClient[name]) byClient[name] = { name: name, requests: 0, last_seen: '', keys: Object.create(null) };
     byClient[name].requests += Number(row.requests || 0);
     if(!byClient[name].last_seen || String(row.last_seen || '') > byClient[name].last_seen) byClient[name].last_seen = row.last_seen || '';
     if(row.api_key_id) byClient[name].keys[String(row.api_key_id)] = row.api_key_id;
@@ -1794,29 +1955,132 @@ function statusPill(status){
   var cls = s >= 500 ? 'bad' : (s >= 400 ? 'warn' : '');
   return '<span class="pill ' + cls + '">' + esc(s) + '</span>';
 }
+var DIAG_VIEW_HINTS = {
+  latest: 'Inspect the most recent failed request.',
+  recent: 'Choose any failed request from loaded logs.',
+  summary: 'Group failures by upstream error code.'
+};
+function diagErrorsFromData(d){
+  var all = state.logsLoaded ? state.logs : ((d && d.requests) || []);
+  return all.filter(function(r){
+    return Number(r.status || 0) >= 400 || !!(r.error_code || r.error_type || r.error_message);
+  });
+}
+function diagErrorRow(r, sideText){
+  var code = r.error_code || r.error_type || '';
+  var endpoint = (String(r.method || '') + ' ' + String(r.path || '')).trim();
+  var meta = [r.model || '—', fmtFullTime(r.created_at)].concat(endpoint ? [endpoint] : []).join(' · ');
+  var idAttr = r.id != null && String(r.id) !== '' ? ' data-diag-open="' + esc(String(r.id)) + '"' : '';
+  return '<button type="button" class="diag-row"' + idAttr + '>' +
+    '<span class="diag-row-main">' +
+      '<span class="diag-row-top">' + statusPill(r.status) + (code ? '<span class="diag-row-title">' + esc(code) + '</span>' : '') + '</span>' +
+      '<span class="diag-row-meta">' + esc(meta) + '</span>' +
+      '<span class="diag-row-msg">' + esc(r.error_message || r.hint || 'No upstream error message was stored for this request.') + '</span>' +
+    '</span>' +
+    '<span class="diag-row-side">' + esc(sideText) + '</span>' +
+  '</button>';
+}
 function renderDiagnostics(d){
-  var el = $('diag-content');
-  var x = d && d.last_error;
-  var recentErrors = ((state.logsLoaded ? state.logs : (d.requests || [])) || []).filter(function(r){ return Number(r.status || 0) >= 400; });
+  if(d) state.lastDiag = d;
+  var data = state.lastDiag || {};
+  var x = data.last_error;
+  var errors = diagErrorsFromData(data);
   $('diag-summary').textContent = x
-    ? ('Latest error ' + fmtTime(x.created_at) + ' · ' + recentErrors.length + ' error' + (recentErrors.length === 1 ? '' : 's') + ' in loaded logs')
-    : 'No errors logged';
-  if(!x){
-    el.innerHTML = '<div class="diag-empty">No failed requests have been logged yet. When the provider or gateway returns an error, its status, code, type, message and suggested action appear here.</div>';
+    ? ('Latest error ' + fmtTime(x.created_at) + ' · ' + errors.length + ' error' + (errors.length === 1 ? '' : 's') + ' in loaded logs')
+    : (errors.length ? (errors.length + ' error' + (errors.length === 1 ? '' : 's') + ' in loaded logs') : 'No errors logged');
+  renderDiagnosticsView();
+}
+function renderDiagnosticsView(){
+  var data = state.lastDiag || {};
+  var x = data.last_error;
+  var errors = diagErrorsFromData(data);
+  var view = DIAG_VIEW_HINTS[state.diagView] ? state.diagView : 'latest';
+  var wrap = $('diag-views');
+  if(wrap){
+    Array.prototype.forEach.call(wrap.querySelectorAll('[data-diag-view]'), function(btn){
+      var active = btn.getAttribute('data-diag-view') === view;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  var hint = $('diag-view-hint');
+  if(hint) hint.textContent = DIAG_VIEW_HINTS[view];
+  var el = $('diag-content');
+  if(view === 'latest'){
+    if(!x){
+      el.innerHTML = '<div class="diag-empty">No failed requests have been logged yet. When the provider or gateway returns an error, its status, code, type, message and suggested action appear here.</div>';
+      return;
+    }
+    var status = Number(x.status || 0);
+    el.innerHTML =
+      '<div class="diag-grid">' +
+        '<div class="diag-item"><div class="diag-label">HTTP status</div><div class="diag-value">' + statusPill(status) + '</div></div>' +
+        '<div class="diag-item"><div class="diag-label">Error code</div><div class="diag-value mono">' + esc(x.error_code || '—') + '</div></div>' +
+        '<div class="diag-item"><div class="diag-label">Error type</div><div class="diag-value mono">' + esc(x.error_type || '—') + '</div></div>' +
+        '<div class="diag-item"><div class="diag-label">Model · time</div><div class="diag-value">' + esc((x.model || '—') + ' · ' + fmtTime(x.created_at)) + '</div></div>' +
+      '</div>' +
+      '<div class="diag-message">' + esc(x.error_message || 'No upstream error message was stored for this request.') + '</div>' +
+      (x.hint ? '<div class="diag-hint"><strong>Suggested action:</strong> ' + esc(x.hint) + '</div>' : '') +
+      (x.id != null && String(x.id) !== '' ? '<div class="diag-actions"><button type="button" class="ghost small" data-diag-open="' + esc(String(x.id)) + '">Open full request detail</button></div>' : '') +
+      '<p class="help">Diagnostics are stored with each failed chat request (status, code, type, and a sanitized upstream message up to 500 characters). Model, key, and provider details are never shown on the public user page.</p>';
     return;
   }
-  var status = Number(x.status || 0);
-  el.innerHTML =
-    '<div class="diag-grid">' +
-      '<div class="diag-item"><div class="diag-label">HTTP status</div><div class="diag-value">' + statusPill(status) + '</div></div>' +
-      '<div class="diag-item"><div class="diag-label">Error code</div><div class="diag-value mono">' + esc(x.error_code || '—') + '</div></div>' +
-      '<div class="diag-item"><div class="diag-label">Error type</div><div class="diag-value mono">' + esc(x.error_type || '—') + '</div></div>' +
-      '<div class="diag-item"><div class="diag-label">Model · time</div><div class="diag-value">' + esc((x.model || '—') + ' · ' + fmtTime(x.created_at)) + '</div></div>' +
-    '</div>' +
-    '<div class="diag-message">' + esc(x.error_message || 'No upstream error message was stored for this request.') + '</div>' +
-    (x.hint ? '<div class="diag-hint"><strong>Suggested action:</strong> ' + esc(x.hint) + '</div>' : '') +
-    '<p class="help">Diagnostics are stored with each failed chat request (status, code, type, and a sanitized upstream message up to 500 characters). Model, key, and provider details are never shown on the public user page.</p>';
+  if(!errors.length){
+    el.innerHTML = '<div class="diag-empty">No failed requests are loaded yet. Once the provider or gateway returns an error, choose it here to inspect its details.</div>';
+    return;
+  }
+  if(view === 'recent'){
+    var limit = 25;
+    var rows = errors.slice(0, limit).map(function(r){ return diagErrorRow(r, 'Inspect →'); }).join('');
+    el.innerHTML = '<div class="diag-list">' + rows + '</div>' +
+      (errors.length > limit ? '<p class="help">Showing the latest ' + limit + ' of ' + num(errors.length) + ' errors in loaded logs.</p>' : '');
+    return;
+  }
+  var groups = Object.create(null);
+  errors.forEach(function(r){
+    var statusCode = Number(r.status || 0);
+    var code = r.error_code || r.error_type || ('HTTP ' + (statusCode || 'error'));
+    if(!groups[code]) groups[code] = { code: code, count: 0, statuses: Object.create(null), latest: r };
+    var g = groups[code];
+    g.count++;
+    if(statusCode) g.statuses[statusCode] = (g.statuses[statusCode] || 0) + 1;
+    if(String(r.created_at || '') > String(g.latest.created_at || '')) g.latest = r;
+  });
+  var list = Object.keys(groups).map(function(k){ return groups[k]; }).sort(function(a, b){
+    return b.count - a.count || a.code.localeCompare(b.code);
+  });
+  el.innerHTML = '<div class="diag-list">' + list.map(function(g){
+    var statuses = Object.keys(g.statuses).map(function(s){ return s + '×' + g.statuses[s]; }).join(' · ');
+    var meta = [statuses || 'HTTP —', 'last ' + fmtTime(g.latest.created_at), g.latest.model || '—'].join(' · ');
+    var idAttr = g.latest.id != null && String(g.latest.id) !== '' ? ' data-diag-open="' + esc(String(g.latest.id)) + '"' : '';
+    return '<button type="button" class="diag-row"' + idAttr + '>' +
+      '<span class="diag-row-main">' +
+        '<span class="diag-row-top">' + statusPill(g.latest.status) + '<span class="diag-row-title">' + esc(g.code) + '</span></span>' +
+        '<span class="diag-row-meta">' + esc(meta) + '</span>' +
+        '<span class="diag-row-msg">' + esc(g.latest.error_message || g.latest.hint || 'No upstream error message was stored for this request.') + '</span>' +
+      '</span>' +
+      '<span class="diag-row-side">' + esc(num(g.count)) + '×</span>' +
+    '</button>';
+  }).join('') + '</div>' +
+    '<p class="help">Select a group to open the latest request detail for that error code.</p>';
 }
+$('diag-views').addEventListener('click', function(ev){
+  var btn = ev.target.closest ? ev.target.closest('[data-diag-view]') : null;
+  if(!btn) return;
+  var view = btn.getAttribute('data-diag-view');
+  if(!DIAG_VIEW_HINTS[view]) return;
+  state.diagView = view;
+  renderDiagnosticsView();
+});
+$('diag-content').addEventListener('click', function(ev){
+  var btn = ev.target.closest ? ev.target.closest('[data-diag-open]') : null;
+  if(!btn) return;
+  var id = btn.getAttribute('data-diag-open');
+  if(!id) return;
+  lastRequestTrigger = btn;
+  requestView = 'diagnostics';
+  openRequestDialog(id);
+});
 function filteredRequests(d){
   var fallback = d && d.requests ? d.requests : ((state.overview && state.overview.requests) || []);
   var all = state.logsLoaded ? state.logs : fallback;
@@ -1835,6 +2099,47 @@ var currentRequest = null;
 var lastRequestId = '';
 var lastRequestTrigger = null;
 var pendingLiveReload = false;
+/* Confirmation dialog */
+var confirmDialog = $('confirm-dialog');
+var confirmResolve = null;
+function settleConfirm(value){
+  var resolve = confirmResolve;
+  confirmResolve = null;
+  if(confirmDialog && confirmDialog.open) confirmDialog.close();
+  if(resolve) resolve(Boolean(value));
+}
+function confirmAction(opts){
+  opts = opts || {};
+  if(!confirmDialog || typeof confirmDialog.showModal !== 'function'){
+    return Promise.resolve(window.confirm(opts.fallback || opts.message || opts.title || 'Are you sure?'));
+  }
+  if(confirmDialog.open) return Promise.resolve(false);
+  $('confirm-title').textContent = opts.title || 'Confirm action';
+  var sub = $('confirm-sub');
+  if(sub){
+    sub.textContent = opts.subject || '';
+    sub.classList.toggle('hidden', !opts.subject);
+  }
+  $('confirm-message').textContent = opts.message || '';
+  var okBtn = $('confirm-ok');
+  okBtn.textContent = opts.confirmLabel || 'Confirm';
+  okBtn.disabled = false;
+  confirmDialog.showModal();
+  document.documentElement.classList.add('dialog-open');
+  $('confirm-cancel').focus();
+  return new Promise(function(resolve){ confirmResolve = resolve; });
+}
+if(confirmDialog){
+  confirmDialog.addEventListener('cancel', function(ev){ ev.preventDefault(); settleConfirm(false); });
+  confirmDialog.addEventListener('close', function(){
+    if(confirmResolve){ var resolve = confirmResolve; confirmResolve = null; resolve(false); }
+    if(!anyAdminDialogOpen()) document.documentElement.classList.remove('dialog-open');
+  });
+  confirmDialog.addEventListener('click', function(ev){
+    if(ev.target === confirmDialog || ev.target.closest('#confirm-close, #confirm-cancel')){ settleConfirm(false); return; }
+    if(ev.target.closest('#confirm-ok')){ settleConfirm(true); return; }
+  });
+}
 function allRequests(){
   return state.logsLoaded ? state.logs : ((state.overview && state.overview.requests) || []);
 }
@@ -1880,9 +2185,44 @@ function requestUser(x){
   if(!x) return 'Unknown user';
   return x.user_name || keyNameForRequest(x.api_key_id) || (x.api_key_id ? 'Deleted key' : 'Unknown user');
 }
-function requestDetailHTML(x){
+var REQUEST_VIEW_HINTS = {
+  overview: 'Summary of status, model, tokens, and client.',
+  diagnostics: 'Error, network, device, and API key details.',
+  raw: 'Stored request record exactly as JSON.'
+};
+var requestView = 'overview';
+function reqCard(label, valueHtml, subHtml, opts){
+  opts = opts || {};
+  return '<div class="req-item' + (opts.wide ? ' wide' : '') + '">' +
+    '<div class="req-label">' + esc(label) + '</div>' +
+    '<div class="req-value' + (opts.mono ? ' mono' : '') + '">' + valueHtml + '</div>' +
+    (subHtml ? '<div class="req-value-sub">' + subHtml + '</div>' : '') +
+  '</div>';
+}
+function requestErrorHTML(x, always){
   var status = Number(x.status || 0);
   var hasError = status >= 400 || !!(x.error_code || x.error_type || x.error_message);
+  if(!hasError && !always) return '';
+  if(!hasError) return '<div class="req-empty">No error was recorded for this request.</div>';
+  var parts = [];
+  if(x.error_code) parts.push('<span class="req-error-code">' + esc(x.error_code) + '</span>');
+  if(x.error_type) parts.push('<span class="req-error-type">' + esc(x.error_type) + '</span>');
+  return '<div class="req-error">' +
+    '<div class="req-error-head"><span class="req-error-title">Error details</span>' + parts.join('') + '</div>' +
+    '<div class="req-error-message">' + esc(x.error_message || 'No error message was stored for this request.') + '</div>' +
+    (x.hint ? '<div class="req-hint"><strong>Suggested action:</strong> ' + esc(x.hint) + '</div>' : '') +
+  '</div>';
+}
+function requestJsonText(x){
+  try { return JSON.stringify(x, null, 2); }
+  catch(e){ return String(x); }
+}
+function requestDetailHTML(x, view){
+  view = REQUEST_VIEW_HINTS[view] ? view : 'overview';
+  if(view === 'raw'){
+    return '<pre class="req-json" id="req-json-view" tabindex="0">' + esc(requestJsonText(x)) + '</pre>';
+  }
+  var status = Number(x.status || 0);
   var endpoint = (String(x.method || '') + ' ' + String(x.path || '')).trim() || '—';
   var keyLabel = keyLabelForRequest(x.api_key_id);
   var total = Number(x.total_tokens || 0);
@@ -1890,33 +2230,34 @@ function requestDetailHTML(x){
   var completion = Number(x.completion_tokens || 0);
   var created = x.created_at || '';
   var hasTokens = total || prompt || completion;
-  var html =
-    '<div class="req-grid">' +
-      '<div class="req-item"><div class="req-label">Time</div><div class="req-value">' + esc(fmtFullTime(created)) + '</div><div class="req-value-sub">' + esc(created || '—') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">Outcome</div><div class="req-value">' + statusPill(status) + ' ' + esc(statusOutcome(status)) + '</div><div class="req-value-sub">HTTP ' + esc(status || '—') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">Model</div><div class="req-value">' + (x.model ? '<code>' + esc(x.model) + '</code>' : '—') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">Endpoint</div><div class="req-value"><code>' + esc(endpoint) + '</code></div></div>' +
-      '<div class="req-item"><div class="req-label">Duration</div><div class="req-value">' + esc(fmtDuration(x.duration_ms)) + '</div>' + (Number(x.duration_ms || 0) >= 1000 ? '<div class="req-value-sub">' + esc(num(x.duration_ms) + ' ms') + '</div>' : '') + '</div>' +
-      '<div class="req-item"><div class="req-label">Tokens</div><div class="req-value">' + esc(total ? num(total) : '—') + '</div><div class="req-value-sub">' + esc(hasTokens ? (num(prompt) + ' prompt · ' + num(completion) + ' completion') : 'Not reported') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">IP address</div><div class="req-value">' + (x.ip ? '<code>' + esc(x.ip) + '</code>' : '—') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">Client</div><div class="req-value">' + esc(x.client_name || 'Unknown') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">Device</div><div class="req-value">' + esc(requestDevice(x)) + '</div><div class="req-value-sub">' + esc(x.user_agent || 'No user agent recorded') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">User</div><div class="req-value">' + esc(requestUser(x)) + '</div><div class="req-value-sub">' + esc(keyLabel || x.api_key_id || 'No API key recorded') + '</div></div>' +
-      '<div class="req-item"><div class="req-label">API key</div><div class="req-value">' + (keyLabel ? esc(keyLabel) : (x.api_key_id ? '<span class="req-value-sub">' + esc(String(x.api_key_id)) + '</span>' : '—')) + '</div>' + (keyLabel && x.api_key_id ? '<div class="req-value-sub">' + esc(String(x.api_key_id)) + '</div>' : '') + '</div>' +
-      '<div class="req-item wide"><div class="req-label">Request ID</div><div class="req-value mono">' + esc(x.id != null ? String(x.id) : '—') + '</div></div>' +
-    '</div>';
-  var errorHtml = '';
-  if(hasError){
-    var parts = [];
-    if(x.error_code) parts.push('<span class="req-error-code">' + esc(x.error_code) + '</span>');
-    if(x.error_type) parts.push('<span class="req-error-type">' + esc(x.error_type) + '</span>');
-    errorHtml = '<div class="req-error">' +
-      '<div class="req-error-head"><span class="req-error-title">Error details</span>' + parts.join('') + '</div>' +
-      '<div class="req-error-message">' + esc(x.error_message || 'No error message was stored for this request.') + '</div>' +
-      (x.hint ? '<div class="req-hint"><strong>Suggested action:</strong> ' + esc(x.hint) + '</div>' : '') +
-    '</div>';
+  var requestId = x.id != null ? String(x.id) : '—';
+  var outcomeCard = reqCard('Outcome', statusPill(status) + ' ' + esc(statusOutcome(status)), 'HTTP ' + esc(status || '—'));
+  var cards;
+  if(view === 'diagnostics'){
+    cards = [
+      outcomeCard,
+      reqCard('IP address', x.ip ? '<code>' + esc(x.ip) + '</code>' : '—'),
+      reqCard('Client', esc(x.client_name || 'Unknown')),
+      reqCard('Device', esc(requestDevice(x)), esc(x.user_agent || 'No user agent recorded')),
+      reqCard('User', esc(requestUser(x)), esc(keyLabel || x.api_key_id || 'No API key recorded')),
+      reqCard('API key', keyLabel ? esc(keyLabel) : (x.api_key_id ? '<span class="req-value-sub">' + esc(String(x.api_key_id)) + '</span>' : '—'), keyLabel && x.api_key_id ? esc(String(x.api_key_id)) : ''),
+      reqCard('Endpoint', '<code>' + esc(endpoint) + '</code>'),
+      reqCard('Request ID', esc(requestId), '', { wide: true, mono: true })
+    ];
+    return requestErrorHTML(x, true) + '<div class="req-grid">' + cards.join('') + '</div>';
   }
-  return errorHtml + html;
+  cards = [
+    reqCard('Time', esc(fmtFullTime(created)), esc(created || '—')),
+    outcomeCard,
+    reqCard('Model', x.model ? '<code>' + esc(x.model) + '</code>' : '—'),
+    reqCard('Endpoint', '<code>' + esc(endpoint) + '</code>'),
+    reqCard('Duration', esc(fmtDuration(x.duration_ms)), Number(x.duration_ms || 0) >= 1000 ? esc(num(x.duration_ms) + ' ms') : ''),
+    reqCard('Tokens', esc(total ? num(total) : '—'), esc(hasTokens ? (num(prompt) + ' prompt · ' + num(completion) + ' completion') : 'Not reported')),
+    reqCard('Client', esc(x.client_name || 'Unknown')),
+    reqCard('User', esc(requestUser(x)), esc(keyLabel || x.api_key_id || 'No API key recorded')),
+    reqCard('Request ID', esc(requestId), '', { wide: true, mono: true })
+  ];
+  return requestErrorHTML(x, false) + '<div class="req-grid">' + cards.join('') + '</div>';
 }
 function requestDetailText(x){
   var status = Number(x.status || 0);
@@ -1946,6 +2287,30 @@ function requestDetailText(x){
   }
   return lines.join('\n');
 }
+function setRequestView(view){
+  if(!REQUEST_VIEW_HINTS[view]) view = 'overview';
+  requestView = view;
+  var wrap = $('req-views');
+  if(wrap){
+    Array.prototype.forEach.call(wrap.querySelectorAll('[data-req-view]'), function(btn){
+      var active = btn.getAttribute('data-req-view') === view;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  var hint = $('req-view-hint');
+  if(hint) hint.textContent = REQUEST_VIEW_HINTS[view];
+  if(currentRequest){
+    $('req-dialog-body').innerHTML = requestDetailHTML(currentRequest, view);
+    $('req-dialog-body').scrollTop = 0;
+  }
+}
+function resetReqCopyButton(btn, label){
+  if(!btn) return;
+  clearTimeout(btn._flashTimer);
+  btn.textContent = label;
+  btn.dataset.label = label;
+}
 function closeRequestDialog(){
   if(!requestDialog || !requestDialog.open) return;
   requestDialog.close();
@@ -1958,19 +2323,16 @@ function openRequestDialog(id){
   lastRequestId = String(id);
   $('req-dialog-status').innerHTML = statusPill(row.status);
   $('req-dialog-sub').textContent = fmtFullTime(row.created_at) + ' · ' + ((String(row.method || '') + ' ' + String(row.path || '')).trim() || 'Request');
-  $('req-dialog-body').innerHTML = requestDetailHTML(row);
-  $('req-dialog-body').scrollTop = 0;
-  var copyBtn = $('req-copy');
-  clearTimeout(copyBtn._flashTimer);
-  copyBtn.textContent = 'Copy details';
-  copyBtn.dataset.label = 'Copy details';
+  setRequestView(requestView);
+  resetReqCopyButton($('req-copy'), 'Copy details');
+  resetReqCopyButton($('req-copy-json'), 'Copy JSON');
   if(!requestDialog.open) requestDialog.showModal();
   document.documentElement.classList.add('dialog-open');
   $('req-close').focus();
 }
 if(requestDialog){
   requestDialog.addEventListener('close', function(){
-    document.documentElement.classList.remove('dialog-open');
+    if(!anyAdminDialogOpen()) document.documentElement.classList.remove('dialog-open');
     currentRequest = null;
     var target = lastRequestTrigger && document.body.contains(lastRequestTrigger) ? lastRequestTrigger : null;
     if(!target && lastRequestId){
@@ -1988,6 +2350,11 @@ if(requestDialog){
   requestDialog.addEventListener('click', function(ev){ if(ev.target === requestDialog) closeRequestDialog(); });
   $('req-close').addEventListener('click', closeRequestDialog);
   $('req-close-foot').addEventListener('click', closeRequestDialog);
+  $('req-views').addEventListener('click', function(ev){
+    var btn = ev.target.closest ? ev.target.closest('[data-req-view]') : null;
+    if(!btn) return;
+    setRequestView(btn.getAttribute('data-req-view'));
+  });
   $('req-copy').addEventListener('click', async function(){
     if(!currentRequest) return;
     try {
@@ -1996,6 +2363,16 @@ if(requestDialog){
       toast('Request details copied.', 'ok');
     } catch(e){
       toast('Could not copy — select the details manually.', 'err');
+    }
+  });
+  $('req-copy-json').addEventListener('click', async function(){
+    if(!currentRequest) return;
+    try {
+      await copyToClipboard(requestJsonText(currentRequest));
+      flashLabel(this, 'Copied');
+      toast('Request JSON copied.', 'ok');
+    } catch(e){
+      toast('Could not copy — open Raw JSON and copy it manually.', 'err');
     }
   });
 }
@@ -2027,7 +2404,7 @@ function renderRequests(d){
   $('log-next').disabled = state.page >= totalPages;
 }
 /* Live activity feed */
-var feedSeen = {};
+var feedSeen = Object.create(null);
 var feedBooted = false;
 function renderLiveFeed(){
   var el = $('feed-list'); if(!el) return;
@@ -2061,7 +2438,10 @@ function setConnectionError(message){
   el.classList.remove('hidden');
 }
 async function load(forceSettings){
-  if(state.loading) return;
+  if(state.loading){
+    state.reloadQueued = true;
+    return;
+  }
   state.loading = true;
   try {
     var results = await Promise.all([api('/api/overview'), api('/api/logs').catch(function(){ return null; })]);
@@ -2097,6 +2477,10 @@ async function load(forceSettings){
     state.loading = false;
     var appMain = document.getElementById('app-main');
     if(appMain) appMain.classList.remove('app-loading');
+    if(state.reloadQueued && state.authUser){
+      state.reloadQueued = false;
+      load(false);
+    }
   }
 }
 function updateEndpoints(){
@@ -2161,6 +2545,62 @@ $('copy-base-btn').addEventListener('click', function(){
     toast('Could not copy — select the base URL manually.', 'err');
   });
 });
+var KEY_CREATE_PRESETS = {
+  unlimited: { rpm: '', budget: '', hint: 'No rate limit or token budget.' },
+  trial: { rpm: '20', budget: '1000000', hint: '20 req/min · 1M tokens per month.' },
+  standard: { rpm: '60', budget: '10000000', hint: '60 req/min · 10M tokens per month.' },
+  high: { rpm: '300', budget: '100000000', hint: '300 req/min · 100M tokens per month.' },
+  custom: { rpm: null, budget: null, hint: 'Custom limits — edit the fields below.' }
+};
+function normalizePresetNumber(value){
+  var text = String(value == null ? '' : value).trim();
+  if(text === '') return '0';
+  var n = Number(text);
+  return Number.isFinite(n) ? String(Math.trunc(n)) : text;
+}
+function setCreatePreset(key, applyValues){
+  if(!KEY_CREATE_PRESETS[key]) key = 'custom';
+  var preset = KEY_CREATE_PRESETS[key];
+  var wrap = $('key-presets');
+  if(wrap){
+    Array.prototype.forEach.call(wrap.querySelectorAll('[data-key-preset]'), function(btn){
+      var active = btn.getAttribute('data-key-preset') === key;
+      btn.classList.toggle('active', active);
+      btn.setAttribute('aria-pressed', active ? 'true' : 'false');
+    });
+  }
+  var hint = $('key-preset-hint');
+  if(hint) hint.textContent = preset.hint;
+  if(applyValues){
+    var rpmInput = $('keyrpm');
+    var budgetInput = $('keybudget');
+    if(rpmInput) rpmInput.value = preset.rpm;
+    if(budgetInput) budgetInput.value = preset.budget;
+  }
+}
+function syncCreatePresetFromInputs(){
+  var rpm = normalizePresetNumber($('keyrpm').value);
+  var budget = normalizePresetNumber($('keybudget').value);
+  var matched = 'custom';
+  ['unlimited', 'trial', 'standard', 'high'].some(function(key){
+    var preset = KEY_CREATE_PRESETS[key];
+    if(normalizePresetNumber(preset.rpm) === rpm && normalizePresetNumber(preset.budget) === budget){
+      matched = key;
+      return true;
+    }
+    return false;
+  });
+  setCreatePreset(matched, false);
+}
+$('key-presets').addEventListener('click', function(ev){
+  var btn = ev.target.closest ? ev.target.closest('[data-key-preset]') : null;
+  if(!btn) return;
+  var key = btn.getAttribute('data-key-preset');
+  setCreatePreset(key, key !== 'custom');
+});
+['keyrpm', 'keybudget'].forEach(function(id){
+  $(id).addEventListener('input', syncCreatePresetFromInputs);
+});
 $('create-form').addEventListener('submit', async function(ev){
   ev.preventDefault();
   var btn = $('create-btn');
@@ -2186,6 +2626,7 @@ $('create-form').addEventListener('submit', async function(ev){
     nameInput.value = '';
     rpmInput.value = '';
     budgetInput.value = '';
+    setCreatePreset('unlimited', true);
     toast('API key created — copy it now.', 'ok');
     await load(false);
   } catch(e){
@@ -2228,10 +2669,23 @@ $('keys').addEventListener('click', async function(ev){
     rotateKey(rotateBtn.getAttribute('data-rotate-key'), rotateBtn, false);
     return;
   }
+  var deleteBtn = ev.target.closest('[data-delete-key]');
+  if(deleteBtn){
+    deleteRevokedKey(deleteBtn.getAttribute('data-delete-key'), deleteBtn, false);
+    return;
+  }
   var btn = ev.target.closest('[data-revoke]');
   if(!btn) return;
   var id = btn.getAttribute('data-revoke');
-  if(!confirm('Revoke this API key? Existing clients using it will stop working.')) return;
+  var rk = findKeyRow(id);
+  var rlabel = rk && rk.name ? rk.name : 'this key';
+  var revokeOk = await confirmAction({
+    title: 'Revoke API key?',
+    subject: rlabel,
+    message: 'Existing clients using this key will stop working immediately. You can delete the key after revoking it.',
+    confirmLabel: 'Revoke key'
+  });
+  if(!revokeOk) return;
   btn.disabled = true;
   try {
     var d = await api('/api/keys/' + encodeURIComponent(id) + '/revoke', { method: 'POST', body: '{}' });
@@ -2260,7 +2714,7 @@ function refreshAfterDialog(){
   }
 }
 function anyAdminDialogOpen(){
-  return !!((requestDialog && requestDialog.open) || (topupDialog && topupDialog.open) || (keyDialog && keyDialog.open));
+  return !!((requestDialog && requestDialog.open) || (topupDialog && topupDialog.open) || (keyDialog && keyDialog.open) || (confirmDialog && confirmDialog.open));
 }
 function reqItemHTML(label, valueHtml, wide){
   return '<div class="req-item' + (wide ? ' wide' : '') + '"><div class="req-label">' + esc(label) + '</div>' + valueHtml + '</div>';
@@ -2307,6 +2761,7 @@ function renderKeyDialog(info){
   var foot = '';
   if(info.available && info.api_key) foot += '<button type="button" class="ghost small" id="key-dialog-copy-foot">Copy key</button>';
   if(!info.revoked_at) foot += '<button type="button" class="secondary small" data-key-dialog-rotate="' + esc(info.id) + '">Rotate key</button>';
+  if(info.revoked_at) foot += '<button type="button" class="danger small" data-key-dialog-delete="' + esc(info.id) + '">Delete key</button>';
   foot += '<button type="button" class="ghost small" data-key-close>Close</button>';
   $('key-dialog-foot').innerHTML = foot;
 }
@@ -2351,7 +2806,13 @@ async function openKeyDialog(id, trigger){
 async function rotateKey(id, btn, fromDialog){
   var k = findKeyRow(id);
   var label = k && k.name ? k.name : 'this key';
-  if(!confirm('Rotate ' + label + '? The current secret stops working immediately and a new secret is generated.')) return;
+  var rotateOk = await confirmAction({
+    title: 'Rotate API key?',
+    subject: label,
+    message: 'The current secret stops working immediately and a new secret is generated.',
+    confirmLabel: 'Rotate key'
+  });
+  if(!rotateOk) return;
   if(btn) btn.disabled = true;
   try {
     var d = await api('/api/keys/' + encodeURIComponent(id) + '/rotate', { method: 'POST', body: '{}' });
@@ -2365,6 +2826,8 @@ async function rotateKey(id, btn, fromDialog){
     if(keyDialog && keyDialog.open && lastKeyDialogId === String(id)){
       keyDialogKey = info;
       renderKeyDialog(info);
+      var nextRotate = keyDialog.querySelector('[data-key-dialog-rotate]');
+      if(nextRotate) nextRotate.focus();
     } else {
       openKeyDialog(id, fromDialog ? null : btn);
     }
@@ -2375,8 +2838,35 @@ async function rotateKey(id, btn, fromDialog){
     if(btn) btn.disabled = false;
   }
 }
+async function deleteRevokedKey(id, btn, fromDialog){
+  var k = findKeyRow(id);
+  var label = k && k.name ? k.name : 'this key';
+  var deleteOk = await confirmAction({
+    title: 'Delete revoked key?',
+    subject: label,
+    message: 'This cannot be undone. Past request logs are kept.',
+    confirmLabel: 'Delete key'
+  });
+  if(!deleteOk) return;
+  if(btn) btn.disabled = true;
+  try {
+    var d = await api('/api/keys/' + encodeURIComponent(id), { method: 'DELETE' });
+    toast(d.success ? 'Revoked API key deleted.' : 'Key was not found.', d.success ? 'ok' : 'err');
+    if(fromDialog && keyDialog && keyDialog.open) keyDialog.close();
+    await load(false);
+  } catch(e){
+    if(e && e.auth) return;
+    toast(e.message || 'Could not delete key', 'err');
+    if(e && (e.status === 404 || e.status === 409)){
+      if(fromDialog && keyDialog && keyDialog.open) keyDialog.close();
+      await load(false);
+      return;
+    }
+    if(btn) btn.disabled = false;
+  }
+}
 function keyDialogCleanup(){
-  document.documentElement.classList.remove('dialog-open');
+  if(!anyAdminDialogOpen()) document.documentElement.classList.remove('dialog-open');
   var target = keyDialogTrigger && document.body.contains(keyDialogTrigger) ? keyDialogTrigger : null;
   if(!target && lastKeyDialogId){
     var btns = $('keys').querySelectorAll('[data-view-key]');
@@ -2409,6 +2899,11 @@ if(keyDialog){
     var rotateBtn = ev.target.closest('[data-key-dialog-rotate]');
     if(rotateBtn){
       await rotateKey(rotateBtn.getAttribute('data-key-dialog-rotate'), rotateBtn, true);
+      return;
+    }
+    var deleteDialogBtn = ev.target.closest('[data-key-dialog-delete]');
+    if(deleteDialogBtn){
+      await deleteRevokedKey(deleteDialogBtn.getAttribute('data-key-dialog-delete'), deleteDialogBtn, true);
       return;
     }
     var snipBtn = ev.target.closest('[data-key-dialog-snippet]');
@@ -2499,7 +2994,11 @@ function setTopupMode(mode){
   var k = currentTopupKey();
   var isSet = topupMode === 'set';
   var segs = document.querySelectorAll('#topup-dialog [data-topup-mode]');
-  for(var i = 0; i < segs.length; i++) segs[i].classList.toggle('active', segs[i].getAttribute('data-topup-mode') === topupMode);
+  for(var i = 0; i < segs.length; i++){
+    var activeSeg = segs[i].getAttribute('data-topup-mode') === topupMode;
+    segs[i].classList.toggle('active', activeSeg);
+    segs[i].setAttribute('aria-pressed', activeSeg ? 'true' : 'false');
+  }
   $('topup-title').textContent = (isSet ? 'Set budget' : 'Add tokens') + ' · ' + (k && k.name ? k.name : 'API key');
   $('topup-sub').textContent = isSet
     ? 'Set this key\'s monthly token budget to an exact value. 0 removes the limit (unlimited).'
@@ -2520,7 +3019,7 @@ function setTopupMode(mode){
   updateTopupPreview();
 }
 function topupCleanup(){
-  document.documentElement.classList.remove('dialog-open');
+  if(!anyAdminDialogOpen()) document.documentElement.classList.remove('dialog-open');
   var target = topupTrigger && document.body.contains(topupTrigger) ? topupTrigger : null;
   var id = topupKeyId;
   if(!target && id){
@@ -2666,6 +3165,7 @@ $('logs').addEventListener('click', function(ev){
   var tr = ev.target && ev.target.closest ? ev.target.closest('tr[data-log-id]') : null;
   if(!tr) return;
   lastRequestTrigger = tr;
+  requestView = 'overview';
   openRequestDialog(tr.getAttribute('data-log-id'));
 });
 $('logs').addEventListener('keydown', function(ev){
@@ -2674,6 +3174,7 @@ $('logs').addEventListener('keydown', function(ev){
   if(!tr) return;
   ev.preventDefault();
   lastRequestTrigger = tr;
+  requestView = 'overview';
   openRequestDialog(tr.getAttribute('data-log-id'));
 });
 // Live dashboard updates over WebSocket (auto-reconnect).
@@ -3305,96 +3806,72 @@ $('logout-btn').addEventListener('click', async function(){
     var x = -400, y = -400, tx = x, ty = y, raf = 0;
     function tick(){
       raf = 0;
+      if(document.hidden) return;
       x += (tx - x) * 0.16; y += (ty - y) * 0.16;
       el.style.transform = 'translate3d(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px,0)';
       if(Math.abs(tx - x) > 0.5 || Math.abs(ty - y) > 0.5) raf = requestAnimationFrame(tick);
     }
-    function queue(){ if(!raf) raf = requestAnimationFrame(tick); }
+    function queue(){ if(!raf && !document.hidden) raf = requestAnimationFrame(tick); }
     window.addEventListener('pointermove', function(ev){
+      if(document.hidden) return;
       tx = ev.clientX; ty = ev.clientY;
       el.style.opacity = '1';
       queue();
     }, { passive: true });
     document.documentElement.addEventListener('pointerleave', function(){ el.style.opacity = '0'; });
+    window.addEventListener('blur', function(){ el.style.opacity = '0'; });
+    document.addEventListener('visibilitychange', function(){
+      if(!document.hidden) return;
+      if(raf){ cancelAnimationFrame(raf); raf = 0; }
+      el.style.opacity = '0';
+    });
   })();
 })();
 
 updateEndpoints();
 checkSession();
 </script>
+<span class="cursor-dot" aria-hidden="true"></span>
+<span class="cursor-ring" aria-hidden="true"></span>
 <script>
 (function(){
   'use strict';
-  var reduce = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var coarse = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-  if(reduce || coarse) return;
-  var canvas = document.getElementById('bg-dot-canvas');
-  if(!canvas || !canvas.getContext) return;
-  var ctx = canvas.getContext('2d');
-  if(!ctx) return;
-  var dpr = Math.min(window.devicePixelRatio || 1, 2);
-  var w = 0, h = 0;
-  var STEP = 26, RADIUS = 170;
-  var mx = -1e4, my = -1e4;
-  var energy = 0, raf = 0, lastMove = 0;
-  var px = -1, py = -1;
-  function resize(){
-    w = window.innerWidth; h = window.innerHeight;
-    canvas.width = Math.round(w * dpr);
-    canvas.height = Math.round(h * dpr);
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    if(energy > 0.02){ lastMove = performance.now(); schedule(); }
-  }
-  function drawDots(){
-    ctx.clearRect(0, 0, w, h);
-    var c = 13;
-    var x0 = c + Math.ceil((mx - RADIUS - c) / STEP) * STEP;
-    var x1 = c + Math.floor((mx + RADIUS - c) / STEP) * STEP;
-    var y0 = c + Math.ceil((my - RADIUS - c) / STEP) * STEP;
-    var y1 = c + Math.floor((my + RADIUS - c) / STEP) * STEP;
-    for(var y = y0; y <= y1; y += STEP){
-      for(var x = x0; x <= x1; x += STEP){
-        var dx = x - mx, dy = y - my;
-        var d = Math.sqrt(dx * dx + dy * dy);
-        if(d > RADIUS) continue;
-        var t = 1 - d / RADIUS;
-        ctx.globalAlpha = Math.pow(t, 1.7) * 0.45 * energy;
-        ctx.beginPath();
-        ctx.arc(x, y, 1.1 + t * 1.3, 0, 6.2832);
-        ctx.fill();
-      }
-    }
-    ctx.globalAlpha = 1;
-  }
+  if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches) return;
+  if(window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  var dot = document.querySelector('.cursor-dot');
+  var ring = document.querySelector('.cursor-ring');
+  if(!dot || !ring) return;
+  document.documentElement.classList.add('has-cursor-fx');
+  var mx = -100, my = -100, rx = -100, ry = -100, shown = false, raf = 0;
+  var INTERACTIVE = 'a,button,input,textarea,select,label,summary,[role="button"],[data-cursor]';
   function frame(){
     raf = 0;
-    var idle = (performance.now() - lastMove) > 700;
-    if(!idle){
-      energy += (1 - energy) * 0.2;
-      if(energy > 0.995) energy = 1;
-      if(px !== mx || py !== my || energy < 0.99) drawDots();
-      px = mx; py = my;
-      raf = requestAnimationFrame(frame);
-    } else if(energy > 0.02){
-      energy *= 0.88;
-      drawDots();
-      raf = requestAnimationFrame(frame);
-    } else {
-      energy = 0;
-      ctx.clearRect(0, 0, w, h);
-    }
+    rx += (mx - rx) * 0.18;
+    ry += (my - ry) * 0.18;
+    dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
+    ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0)';
+    if(shown && (Math.abs(mx - rx) > 0.2 || Math.abs(my - ry) > 0.2)) raf = requestAnimationFrame(frame);
   }
   function schedule(){ if(!raf) raf = requestAnimationFrame(frame); }
-  window.addEventListener('pointermove', function(e){
+  function show(e){
     mx = e.clientX; my = e.clientY;
-    lastMove = performance.now();
+    if(!shown){ rx = mx; ry = my; }
+    shown = true;
+    dot.style.opacity = '1';
+    ring.style.opacity = '1';
     schedule();
-  }, { passive: true });
-  document.documentElement.addEventListener('pointerleave', function(){ lastMove = 0; schedule(); });
-  window.addEventListener('blur', function(){ lastMove = 0; schedule(); });
-  window.addEventListener('resize', resize);
-  resize();
-})();
-</script>
+  }
+  function hide(){ shown = false; dot.style.opacity = '0'; ring.style.opacity = '0'; }
+  window.addEventListener('pointermove', function(e){ show(e); }, { passive: true });
+  document.addEventListener('mouseover', function(e){
+    var t = e.target;
+    var hit = t && t.closest ? t.closest(INTERACTIVE) : null;
+    ring.classList.toggle('is-hover', !!hit);
+  });
+  document.addEventListener('mousedown', function(){ ring.classList.add('is-down'); });
+  document.addEventListener('mouseup', function(){ ring.classList.remove('is-down'); });
+  document.documentElement.addEventListener('pointerleave', hide);
+  window.addEventListener('blur', hide);
+})();</script>
 </body>
 </html>

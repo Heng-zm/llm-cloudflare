@@ -9,6 +9,8 @@
     "db:create": "wrangler d1 create llm-gateway-db",
     "db:migrate:local": "wrangler d1 migrations apply llm-gateway-db --local",
     "db:migrate:remote": "wrangler d1 migrations apply llm-gateway-db --remote",
+    "db:sync:d1-to-supabase": "node scripts/db-sync.mjs d1-to-supabase",
+    "db:sync:supabase-to-d1": "node scripts/db-sync.mjs supabase-to-d1",
     "tunnel": "cloudflared tunnel --url http://localhost:8787",
     "dev:public": "concurrently -k \"npm:dev\" \"npm:tunnel\""
   },

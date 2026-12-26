@@ -29,16 +29,34 @@ DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1214"
 # SETTINGS_CACHE_TTL_MS = "10000"
 # STATUS_CACHE_TTL_MS = "3000"
 
-# Supabase analytics/log database (applied via supabase/schema.sql).
+# Optional Supabase standby database (schema in supabase/schema.sql).
 # Set these as Worker secrets instead of committing them:
 #   npx wrangler secret put SUPABASE_URL
 #   npx wrangler secret put SUPABASE_SERVICE_ROLE_KEY
-# When unset, the Worker falls back to D1 for request_logs and dashboard analytics.
+# With the default DB_BACKEND=auto, Cloudflare D1 is the primary database.
+# When Supabase is configured, the Worker mirrors writes (settings, keys, request
+# logs, active rate windows) to Supabase and automatically fails over to it if D1 is
+# unavailable or hits its daily row read/write limit. Every backend switch migrates
+# data automatically: D1 -> Supabase before failover/forced Supabase use, and
+# Supabase -> D1 on recovery or forced D1 use (settings, keys, logs, rate windows).
+# It checks for D1 recovery on a retry schedule, migrates state back into D1, and
+# returns to D1 automatically. When Supabase is unset, the Worker uses D1 only.
+# Optional backend switch: "auto" (default: D1 primary + automatic Supabase
+# standby/failover when configured), "d1" (force D1 and disable Supabase
+# failover even while secrets remain configured), or "supabase" (force Supabase).
+# Changing DB_BACKEND triggers a one-time full data migration to the new backend.
+# DB_BACKEND = "auto"
+# Optional failover tuning:
+# DB_FAILOVER_RETRY_MS = "60000"       # retry interval for transient D1 errors (1000-3600000)
+# DB_STANDBY_SYNC_MS = "900000"        # full core-state mirror refresh interval (0-86400000)
+# DB_RECOVERY_LOG_LIMIT = "0"          # max logs migrated on switch/recovery (0 = all logs, up to 1000000)
+# Optional Supabase request timeout in milliseconds (1000-30000, default 10000).
+# SUPABASE_TIMEOUT_MS = "10000"
 
 [triggers]
 crons = ["17 3 * * *"]
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html"]
+globs = ["**/*.html", "**/docs.css", "**/docs.client.js"]
 fallthrough = true
