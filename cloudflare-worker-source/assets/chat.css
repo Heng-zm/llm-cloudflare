@@ -414,7 +414,6 @@ button.side-label[aria-expanded="false"]::after{transform:rotate(-90deg)}
   animation:spin .8s linear infinite;
 }
 @keyframes spin{to{transform:rotate(360deg)}}
-.composer-note{margin:8px 0 0;text-align:center;font-size:11px;line-height:1.5;color:var(--muted)}
 
 /* Forms */
 label{display:block;color:var(--ink-soft);font-size:12.5px;font-weight:600;margin-bottom:6px}
@@ -567,7 +566,6 @@ textarea{line-height:1.5;resize:vertical}
   .model-row select{font-size:16px;padding:9px 30px 9px 10px}
   .composer textarea{font-size:16px;padding:3px 2px 3px 0}
   .composer-hint{display:none}
-  .composer-note{font-size:10.5px;padding:0 6px}
   .chat-top .pane-bar{padding:6px 10px}
   .ctx-list,.tl-list,.project-list{max-height:260px}
 }
@@ -964,7 +962,7 @@ html.rocket3d-live .bg-rocket{display:none}
 }
 body{font-size:var(--fs-base);letter-spacing:.002em;text-rendering:optimizeLegibility}
 p,li{font-size:var(--fs-base)}
-small,.composer-hint,.composer-note,.models-note,.msg-info,.side-footnote,.empty-note{font-size:var(--fs-sm)}
+small,.composer-hint,.models-note,.msg-info,.side-footnote,.empty-note{font-size:var(--fs-sm)}
 h1,h2,h3{letter-spacing:-.02em}
 code,pre{font-variant-ligatures:none}
 /* ===== Interactive dot field (Antigravity-style cursor tracking) ===== */
@@ -1382,7 +1380,6 @@ html{scrollbar-width:thin;scrollbar-color:#2b3245 transparent}
 .icon-send:hover:not(:disabled){background:linear-gradient(135deg,#b0a4ff,#8b7cff);border-color:#b9afff;transform:translateY(-1px)}
 .icon-stop{background:linear-gradient(180deg,var(--surface-2),var(--surface));border:1px solid var(--line-strong);color:var(--ink)}
 .icon-stop:hover:not(:disabled){border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent-ink)}
-.composer-note{margin:10px auto 0;max-width:700px;font-size:10.5px;line-height:1.55;color:var(--muted);opacity:.9}
 
 /* Settings dialog */
 .settings-dialog{
@@ -1564,7 +1561,6 @@ button.side-label:hover{background:var(--surface-2);color:var(--ink-soft)}
   .composer{padding:11px 10px 8px 14px;border-radius:18px}
   .composer textarea{font-size:16px;min-height:44px}
   .composer-hint{display:none}
-  .composer-note{font-size:10px;padding:0 4px;margin-top:8px}
   .icon-send,.icon-stop,.icon-attach{width:36px;height:36px}
   .settings-dialog{width:min(480px,96vw);border-radius:20px}
   .dialog-head{padding:13px 15px 11px}
