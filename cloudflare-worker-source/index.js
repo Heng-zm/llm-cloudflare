@@ -38,6 +38,10 @@ import icon192MaskablePng from "./icons/icon-192-maskable.png";
 import icon512Png from "./icons/icon-512.png";
 import icon512MaskablePng from "./icons/icon-512-maskable.png";
 import appleTouchIconPng from "./icons/apple-touch-icon.png";
+import earthDayWebp from "./assets/bg-earth-day.webp";
+import earthCloudsWebp from "./assets/bg-earth-clouds.webp";
+import earthLightsWebp from "./assets/bg-earth-lights.webp";
+import earthRoughWebp from "./assets/bg-earth-rough.webp";
 
 // Social share preview (1200x630 PNG served at /og.png) and coffee QR card.
 import ogPng from "./og.png";
@@ -1432,6 +1436,12 @@ var ICON_ASSETS = {
   "icon-512-maskable.png": binaryAsset(icon512MaskablePng),
   "apple-touch-icon.png": binaryAsset(appleTouchIconPng)
 };
+var SCENE_ASSETS = {
+  "/assets/bg-earth-day.webp": { asset: binaryAsset(earthDayWebp), contentType: "image/webp" },
+  "/assets/bg-earth-clouds.webp": { asset: binaryAsset(earthCloudsWebp), contentType: "image/webp" },
+  "/assets/bg-earth-lights.webp": { asset: binaryAsset(earthLightsWebp), contentType: "image/webp" },
+  "/assets/bg-earth-rough.webp": { asset: binaryAsset(earthRoughWebp), contentType: "image/webp" }
+};
 var SITE_TEXT_ASSETS = [
   threeModuleJs,
   bg3dJs,
@@ -1479,7 +1489,8 @@ function staticAssetVersion() {
     staticAssetVersionPromise = Promise.all([
       ...SITE_TEXT_ASSETS.map((text) => pageEtag(text)),
       ...Object.values(FONT_ASSETS).map((asset) => asset.etag),
-      ...Object.values(ICON_ASSETS).map((asset) => asset.etag)
+      ...Object.values(ICON_ASSETS).map((asset) => asset.etag),
+      ...Object.values(SCENE_ASSETS).map((entry) => entry.asset.etag)
     ]).then(async (parts) => {
       const digest = await crypto.subtle.digest("SHA-256", encoder.encode(parts.join("|")));
       return hex(digest).slice(0, 16);
@@ -4307,6 +4318,12 @@ app.get("/fonts/*", async (c) => {
   return serveBinaryAsset(c, asset, "font/woff2", cache);
 });
 app.get("/assets/*", async (c) => {
+  const scene = SCENE_ASSETS[c.req.path];
+  if (scene) {
+    const version = await staticAssetVersion();
+    const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+    return serveBinaryAsset(c, scene.asset, scene.contentType, cache);
+  }
   const route = SITE_TEXT_ROUTES[c.req.path];
   if (!route) return c.notFound();
   const version = await staticAssetVersion();

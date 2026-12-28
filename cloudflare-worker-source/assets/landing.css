@@ -136,9 +136,9 @@ button{font-family:inherit}
   position:relative;isolation:isolate;overflow:hidden;color:var(--ink);padding:86px 0 132px;scroll-margin-top:80px;
   --px:0;--py:0;
   background:
-    radial-gradient(58% 72% at 84% 14%,rgba(109,94,252,.2),rgba(109,94,252,0) 64%),
-    radial-gradient(42% 58% at 4% 0%,rgba(56,189,248,.08),rgba(56,189,248,0) 62%),
-    linear-gradient(180deg,rgba(14,17,25,.34) 0%,rgba(11,13,18,.66) 55%,rgba(11,13,18,.94) 100%);
+    linear-gradient(90deg,rgba(9,11,17,.82) 0%,rgba(9,11,17,.6) 24%,rgba(9,11,17,.32) 42%,rgba(9,11,17,0) 60%),
+    radial-gradient(58% 72% at 84% 14%,rgba(109,94,252,.1),rgba(109,94,252,0) 64%),
+    linear-gradient(180deg,rgba(10,13,20,.06) 0%,rgba(10,13,20,.1) 55%,rgba(10,13,20,.58) 88%,rgba(10,13,20,.8) 100%);
 }
 .hero::after{
   content:"";position:absolute;z-index:-1;right:-200px;top:-230px;width:720px;height:720px;border-radius:50%;
@@ -233,7 +233,7 @@ button{font-family:inherit}
 .bg-rocket{position:fixed;z-index:-1;top:13vh;right:6vw;width:clamp(70px,8vw,124px);pointer-events:none;opacity:.16;filter:drop-shadow(0 0 18px rgba(139,124,255,.45));animation:rocketFloat 9s ease-in-out infinite alternate;will-change:transform}
 .bg-rocket svg{display:block;width:100%;height:auto}
 .bg-rocket-canvas{position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:0;transition:opacity .9s ease}
-.bg-rocket-canvas.is-live{opacity:.78}
+.bg-rocket-canvas.is-live{opacity:.92}
 html.rocket3d-live .bg-rocket{display:none}
 @keyframes rocketFloat{from{transform:translate3d(0,0,0) rotate(-18deg)}to{transform:translate3d(10px,-16px,0) rotate(-18deg)}}
 @media(max-width:760px){.bg-rocket{display:none}.bg-dots{inset:0;animation:none;opacity:.6}.bg-dots::before{animation:none;opacity:.5}}

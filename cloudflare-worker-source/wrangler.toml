@@ -63,5 +63,5 @@ fallthrough = true
 
 [[rules]]
 type = "Data"
-globs = ["**/*.png", "**/*.woff2"]
+globs = ["**/*.png", "**/*.woff2", "**/*.webp"]
 fallthrough = true
