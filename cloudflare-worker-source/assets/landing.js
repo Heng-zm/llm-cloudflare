@@ -7,6 +7,18 @@
   var baseUrl = location.origin + '/v1';
   var host = location.host;
   var toastTimer = null;
+  /* Bumped on scroll/resize so pointer effects can reuse cached bounding rects
+     instead of forcing layout on every pointermove frame. */
+  var layoutEpoch = 0;
+  window.addEventListener('scroll', function(){ layoutEpoch++; }, { passive: true });
+  window.addEventListener('resize', function(){ layoutEpoch++; }, { passive: true });
+  function cachedRect(el, cache){
+    if(!cache.rect || cache.epoch !== layoutEpoch){
+      cache.rect = el.getBoundingClientRect();
+      cache.epoch = layoutEpoch;
+    }
+    return cache.rect;
+  }
 
   function showToast(message){
     var el = $('toast');
@@ -450,10 +462,10 @@
   (function(){
     if(!window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
     Array.prototype.forEach.call(document.querySelectorAll('.feature-card'), function(card){
-      var frame = 0, cx = 0, cy = 0;
+      var frame = 0, cx = 0, cy = 0, cache = { rect: null, epoch: -1 };
       function apply(){
         frame = 0;
-        var rect = card.getBoundingClientRect();
+        var rect = cachedRect(card, cache);
         card.style.setProperty('--mx', (cx - rect.left) + 'px');
         card.style.setProperty('--my', (cy - rect.top) + 'px');
       }
@@ -514,10 +526,11 @@
 
     if(hero){
       var heroFrame = 0, hx = 0, hy = 0, hcx = 0, hcy = 0, heroHover = false;
+      var heroCache = { rect: null, epoch: -1 };
       function applyHero(){
         heroFrame = 0;
         if(heroHover){
-          var rect = hero.getBoundingClientRect();
+          var rect = cachedRect(hero, heroCache);
           if(rect.width && rect.height){
             hx = Math.max(-1, Math.min(1, ((hcx - rect.left) / rect.width) * 2 - 1));
             hy = Math.max(-1, Math.min(1, ((hcy - rect.top) / rect.height) * 2 - 1));
@@ -541,9 +554,10 @@
 
     if(consoleEl){
       var consoleFrame = 0, cx = 0, cy = 0, ccx = 0, ccy = 0;
+      var consoleCache = { rect: null, epoch: -1 };
       function applyConsole(){
         consoleFrame = 0;
-        var rect = consoleEl.getBoundingClientRect();
+        var rect = cachedRect(consoleEl, consoleCache);
         cx = ccx - rect.left;
         cy = ccy - rect.top;
         consoleEl.style.setProperty('--cx', cx + 'px');
@@ -569,9 +583,10 @@
     var el = stage.querySelector('.console');
     if(!el) return;
     var raf = 0, nx = 0, ny = 0, active = false, scx = 0, scy = 0;
+    var stageCache = { rect: null, epoch: -1 };
     function apply(){
       raf = 0;
-      var r = stage.getBoundingClientRect();
+      var r = cachedRect(stage, stageCache);
       if(!r.width || !r.height) return;
       nx = Math.max(-1, Math.min(1, ((scx - r.left) / r.width) * 2 - 1));
       ny = Math.max(-1, Math.min(1, ((scy - r.top) / r.height) * 2 - 1));

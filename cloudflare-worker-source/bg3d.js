@@ -36,8 +36,13 @@
     var rcs = renderer.domElement.style;
     rcs.width = '100%'; rcs.height = '100%'; rcs.display = 'block';
     mount.appendChild(renderer.domElement);
-    var raf = 0, last = performance.now(), lastDraw = 0, live = false, glLost = false, inView = true, drawGap = 33;
-    var ft = 0, fn = 0, wt = 0, prevDrawNow = 0, animT = 0, dprNow = DPR0;
+    var raf = 0, last = performance.now(), lastDraw = 0, live = false, glLost = false, inView = true, drawGap = 15;
+    var ft = 0, fn = 0, wt = 0, prevDrawNow = 0, animT = 0, dprNow = DPR0, warmup = 1, resizeRaf = 0;
+    var winStart = performance.now();
+    /* Resolution ladder: a full 60fps backdrop is the target, but each slow sample
+       window steps the render scale down so weaker GPUs stay smooth instead of stuttering. */
+    var DPR_STEPS = DPR0 > 1.01 ? [DPR0, 1, 0.8, 0.65] : [DPR0, 0.8, 0.65];
+    var dprStep = 0;
 
     var maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     var scene = new T.Scene();
@@ -1301,6 +1306,13 @@
       cam.lookAt(0, 0, 0);
     }
 
+    function applyDpr(scale){
+      dprNow = scale;
+      renderer.setPixelRatio(scale);
+      renderer.setSize(W, H, false);
+      for (var si = 0; si < starLayers.length; si++) starLayers[si].uniforms.uPixelRatio.value = scale;
+      exhaust.sparkMat.uniforms.uPointScale.value = H * scale * 1.207;
+    }
     function frame(now){
       if (now - lastDraw < drawGap) { raf = requestAnimationFrame(frame); return; }
       var dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
@@ -1314,14 +1326,20 @@
       if (prevDrawNow) wt += Math.min(now - prevDrawNow, 180);
       prevDrawNow = now;
       ft += performance.now() - r0; fn++;
-      if (fn >= 30) {
+      /* Close the sample window after 30 frames, or after ~0.9s on a very slow renderer,
+         so adaptive resolution kicks in within a second instead of minutes. */
+      if (fn >= 30 || (fn >= 2 && now - winStart >= 900)) {
         var cpu = ft / fn, wall = fn > 1 ? wt / (fn - 1) : 0;
-        if ((cpu > 18 || wall > (inView ? 45 : drawGap + 30)) && dprNow > 1) {
-          dprNow = 1; renderer.setPixelRatio(1); renderer.setSize(W, H);
-          for (var si = 0; si < starLayers.length; si++) starLayers[si].uniforms.uPixelRatio.value = 1;
-          exhaust.sparkMat.uniforms.uPointScale.value = H * 1.207;
+        var slow = cpu > 10 || wall > (inView ? 28 : drawGap + 70);
+        /* The first window covers shader compile / texture upload; skip it unless it is pathologically slow. */
+        if (warmup) {
+          if (slow && wall > 200 && dprStep < DPR_STEPS.length - 1) { dprStep++; applyDpr(DPR_STEPS[dprStep]); }
+          warmup = 0;
+        } else if (slow && dprStep < DPR_STEPS.length - 1) {
+          dprStep++;
+          applyDpr(DPR_STEPS[dprStep]);
         }
-        ft = 0; fn = 0; wt = 0;
+        ft = 0; fn = 0; wt = 0; winStart = now;
       }
       if (!live) { live = true; mount.classList.add('is-live'); document.documentElement.classList.add('rocket3d-live'); }
       raf = requestAnimationFrame(frame);
@@ -1329,7 +1347,7 @@
     function canRun(){ return !reduced && !glLost && !document.hidden; }
     function startLoop(){
       if (raf || !canRun()) return;
-      last = performance.now(); lastDraw = 0; prevDrawNow = 0; ft = 0; fn = 0; wt = 0;
+      last = performance.now(); lastDraw = 0; prevDrawNow = 0; ft = 0; fn = 0; wt = 0; warmup = 1; winStart = last;
       raf = requestAnimationFrame(frame);
     }
     function stopLoop(){ if (raf) { cancelAnimationFrame(raf); raf = 0; } }
@@ -1340,19 +1358,27 @@
       var visible = top < H * 0.92;
       if (visible === inView) return;
       inView = visible;
-      drawGap = inView ? 33 : 100;
-      prevDrawNow = 0; ft = 0; fn = 0; wt = 0; lastDraw = 0;
+      drawGap = inView ? 15 : 100;
+      prevDrawNow = 0; ft = 0; fn = 0; wt = 0; lastDraw = 0; warmup = 1; winStart = performance.now();
     }
 
-    function onResize(){
-      W = Math.max(320, window.innerWidth); H = Math.max(320, window.innerHeight);
-      renderer.setSize(W, H);
+    function applyResize(){
+      resizeRaf = 0;
+      var nw = Math.max(320, window.innerWidth), nh = Math.max(320, window.innerHeight);
+      if (nw === W && nh === H) return;
+      W = nw; H = nh;
+      renderer.setSize(W, H, false);
       cam.aspect = W / H; cam.updateProjectionMatrix();
       layoutObjectPositions();
       if (reduced) { updateWorld(3.4); renderer.render(scene, cam); }
       else onScroll();
     }
-    window.addEventListener('resize', onResize);
+    function onResize(){
+      if (reduced) { applyResize(); return; }
+      /* Coalesce resize bursts (window drags, mobile URL-bar show/hide) into one layout pass per frame. */
+      if (!resizeRaf) resizeRaf = requestAnimationFrame(applyResize);
+    }
+    window.addEventListener('resize', onResize, { passive: true });
 
     if (reduced) {
       updateWorld(3.4);

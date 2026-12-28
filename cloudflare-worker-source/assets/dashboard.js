@@ -1876,32 +1876,34 @@ $('logout-btn').addEventListener('click', async function(){
 // Sticky header metrics + section nav scrollspy
 (function(){
   var links = Array.prototype.slice.call(document.querySelectorAll('#app-subnav a[href^="#"]'));
+  var targets = links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
   var header = $('app-header');
   var sub = $('app-subnav');
   var pinned = null, pinApplied = false, current = null, ticking = false;
+  var hH = 58, sH = 0;
   function syncSticky(){
     var root = document.documentElement;
-    if(header && !header.classList.contains('hidden')) root.style.setProperty('--topbar-h', header.offsetHeight + 'px');
+    hH = header ? header.offsetHeight : 58;
+    if(header && !header.classList.contains('hidden')) root.style.setProperty('--topbar-h', hH + 'px');
     var desktopSub = window.innerWidth > 860 && sub && !sub.classList.contains('hidden');
-    root.style.setProperty('--subnav-h', (desktopSub ? sub.offsetHeight : 0) + 'px');
+    sH = desktopSub ? sub.offsetHeight : 0;
+    root.style.setProperty('--subnav-h', sH + 'px');
   }
   function update(){
     ticking = false;
     if(!state.authUser || !links.length) return;
-    var hH = header ? header.offsetHeight : 58;
-    var sH = window.innerWidth > 860 && sub ? sub.offsetHeight : 0;
     var offset = hH + sH + 28;
     var active = links[0], activeIdx = 0;
     for(var i = 0; i < links.length; i++){
-      var target = document.querySelector(links[i].getAttribute('href'));
+      var target = targets[i];
       if(target && target.getBoundingClientRect().top <= offset){ active = links[i]; activeIdx = i; }
     }
     // Sections that sit side by side (Provider / Create key) share a scroll
     // position: keep the row's first link active unless the user picked another.
-    var activeTop = document.querySelector(active.getAttribute('href')).getBoundingClientRect().top;
+    var activeTop = targets[activeIdx] ? targets[activeIdx].getBoundingClientRect().top : 0;
     var firstIdx = activeIdx;
     while(firstIdx > 0){
-      var prev = document.querySelector(links[firstIdx - 1].getAttribute('href'));
+      var prev = targets[firstIdx - 1];
       if(!prev || Math.abs(prev.getBoundingClientRect().top - activeTop) > 6) break;
       firstIdx--;
     }
@@ -1934,7 +1936,7 @@ $('logout-btn').addEventListener('click', async function(){
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onResize, { passive: true });
   window.addEventListener('load', onResize);
-  window.__updateNav = update;
+  window.__updateNav = function(){ syncSticky(); update(); };
 })();
 
 // Page-wide cursor spotlight (fine pointers only).
