@@ -623,7 +623,8 @@
     M.darkMetal = new T.MeshStandardMaterial({ color: 0x3b3f49, metalness: 0.9, roughness: 0.42, envMapIntensity: 1.0 });
     M.titan = new T.MeshStandardMaterial({ color: 0x565b66, metalness: 0.95, roughness: 0.38, envMapIntensity: 1.15 });
     M.bell = new T.MeshStandardMaterial({
-      map: engineMap, color: 0xffffff, metalness: 1.0, roughness: 0.34, envMapIntensity: 1.35, side: T.DoubleSide
+      map: engineMap, color: 0xffffff, metalness: 1.0, roughness: 0.34, envMapIntensity: 1.35, side: T.DoubleSide,
+      emissive: 0xff5a1c, emissiveMap: engineMap, emissiveIntensity: 0.16
     });
     M.ring = new T.MeshStandardMaterial({ color: 0x8a8f9c, metalness: 0.95, roughness: 0.3, envMapIntensity: 1.15 });
 
@@ -733,6 +734,243 @@
     var chamberMat = new T.MeshStandardMaterial({ color: 0x5f574d, metalness: 1, roughness: 0.45 });
     addInstanced(chamberGeo, chamberMat, engineXf.map(function(p){ return [p[0], p[1] + 0.06, p[2]]; }));
 
+    /* ================= engine exhaust flames (additive plume + jets + embers) ================= */
+    var exhaust = (function buildExhaust(){
+      var plumeVert = [
+        'uniform float uTime;',
+        'uniform float uPhase;',
+        'varying vec2 vUv;',
+        'varying float vNdv;',
+        'varying float vPhase;',
+        'void main(){',
+        '  vUv = uv;',
+        '  vPhase = uPhase;',
+        '  vec3 p = position;',
+        '  float t = clamp(uv.y, 0.0, 1.0);',
+        '  float ang = uv.x * 6.2831853;',
+        '  float wob = 1.0 + (0.03 * sin(t * 17.0 - uTime * 12.0 + sin(ang * 3.0 + uTime * 1.4) * 1.6) + 0.016 * sin(t * 31.0 - uTime * 20.0 + ang * 2.0)) * smoothstep(0.02, 0.35, t);',
+        '  p.xz *= wob;',
+        '  p.x += sin(t * 12.0 - uTime * 8.0) * 0.02 * t;',
+        '  p.z += cos(t * 10.0 - uTime * 7.0) * 0.016 * t;',
+        '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+        '  vec3 vn = normalize(normalMatrix * normal);',
+        '  vNdv = abs(dot(vn, normalize(-mv.xyz)));',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n');
+      var jetVert = [
+        'attribute float aPhase;',
+        'uniform float uTime;',
+        'varying vec2 vUv;',
+        'varying float vNdv;',
+        'varying float vPhase;',
+        'void main(){',
+        '  vUv = uv;',
+        '  vPhase = aPhase;',
+        '  vec3 p = position;',
+        '  float t = clamp(uv.y, 0.0, 1.0);',
+        '  float ang = uv.x * 6.2831853;',
+        '  float wob = 1.0 + (0.06 * sin(t * 15.0 - uTime * 15.0 + aPhase * 17.0) + 0.03 * sin(t * 29.0 - uTime * 23.0 + ang * 2.0 + aPhase * 9.0)) * smoothstep(0.0, 0.3, t);',
+        '  p.xz *= wob;',
+        '  vec4 mv = modelViewMatrix * instanceMatrix * vec4(p, 1.0);',
+        '  vec3 vn = normalize(normalMatrix * mat3(instanceMatrix) * normal);',
+        '  vNdv = abs(dot(vn, normalize(-mv.xyz)));',
+        '  gl_Position = projectionMatrix * mv;',
+        '}'
+      ].join('\n');
+      var plumeFrag = [
+        'uniform float uTime;',
+        'uniform vec3 uColHot;',
+        'uniform vec3 uColMid;',
+        'uniform vec3 uColTail;',
+        'uniform vec3 uColEdge;',
+        'uniform float uIntensity;',
+        'uniform float uFade;',
+        'uniform float uTurb;',
+        'varying vec2 vUv;',
+        'varying float vNdv;',
+        'varying float vPhase;',
+        'void main(){',
+        '  float t = clamp(vUv.y, 0.0, 1.0);',
+        '  float ang = vUv.x * 6.2831853;',
+        '  float tm = uTime + vPhase * 2.0;',
+        '  float n1 = sin(t * 21.0 - tm * 17.0 + sin(ang * 3.0 + tm * 2.1) * 1.7);',
+        '  float n2 = sin(t * 43.0 - tm * 29.0 + ang * 5.0 + tm * 1.4);',
+        '  float n3 = sin(t * 9.0 - tm * 7.5 + ang * 2.0 + 1.1);',
+        '  float turb = 0.5 + 0.5 * (n1 * 0.5 + n2 * 0.28 + n3 * 0.22);',
+        '  float axial = pow(max(0.0, 1.0 - t), uFade);',
+        '  float soft = pow(clamp(vNdv, 0.0, 1.0), 1.3);',
+        '  float hot = exp(-t * 5.0);',
+        '  float flick = mix(1.0, 0.5 + 0.8 * turb, uTurb);',
+        '  float a = axial * soft * flick * (0.45 + 1.65 * hot) * smoothstep(0.0, 0.035, t);',
+        '  vec3 col = mix(uColHot, uColMid, smoothstep(0.0, 0.3, t));',
+        '  col = mix(col, uColTail, smoothstep(0.3, 0.92, t));',
+        '  col = mix(col, uColEdge, (1.0 - smoothstep(0.1, 0.85, vNdv)) * 0.45);',
+        '  gl_FragColor = vec4(col * uIntensity, clamp(a, 0.0, 1.0));',
+        '}'
+      ].join('\n');
+
+      function makePlume(profile, len, o){
+        var pts = [];
+        for (var i = 0; i < profile.length; i++) pts.push(new T.Vector2(profile[i][0], -profile[i][1] * len));
+        var geo = new T.LatheGeometry(pts, 28);
+        var mat = new T.ShaderMaterial({
+          uniforms: {
+            uTime: { value: 0 }, uPhase: { value: o.phase || 0 },
+            uColHot: { value: new T.Color(o.hot[0], o.hot[1], o.hot[2]) },
+            uColMid: { value: new T.Color(o.mid[0], o.mid[1], o.mid[2]) },
+            uColTail: { value: new T.Color(o.tail[0], o.tail[1], o.tail[2]) },
+            uColEdge: { value: new T.Color(o.edge[0], o.edge[1], o.edge[2]) },
+            uIntensity: { value: o.intensity }, uFade: { value: o.fade }, uTurb: { value: o.turb }
+          },
+          vertexShader: plumeVert, fragmentShader: plumeFrag,
+          transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide
+        });
+        var m = new T.Mesh(geo, mat);
+        m.position.y = engineY - 0.60;
+        m.frustumCulled = false;
+        model.add(m);
+        return mat;
+      }
+
+      var plumeMats = [];
+      /* wide translucent vacuum plume with a cool violet fringe */
+      plumeMats.push(makePlume(
+        [[0.40, 0], [0.39, 0.1], [0.54, 0.28], [0.78, 0.54], [1.02, 0.8], [1.22, 1]], 3.6,
+        { hot: [1.0, 0.72, 0.42], mid: [1.0, 0.45, 0.18], tail: [0.72, 0.22, 0.28], edge: [0.36, 0.42, 0.95], intensity: 0.34, fade: 1.45, turb: 0.95, phase: 0.0 }
+      ));
+      /* main amber flame body */
+      plumeMats.push(makePlume(
+        [[0.33, 0], [0.30, 0.1], [0.42, 0.28], [0.60, 0.55], [0.76, 0.8], [0.84, 1]], 3.0,
+        { hot: [1.0, 0.94, 0.78], mid: [1.0, 0.56, 0.16], tail: [0.92, 0.21, 0.04], edge: [1.0, 0.36, 0.12], intensity: 0.78, fade: 1.5, turb: 0.85, phase: 0.37 }
+      ));
+      /* white-hot inner jet */
+      plumeMats.push(makePlume(
+        [[0.22, 0], [0.18, 0.15], [0.22, 0.42], [0.27, 0.72], [0.31, 1]], 1.75,
+        { hot: [0.90, 0.96, 1.0], mid: [1.0, 0.88, 0.66], tail: [1.0, 0.5, 0.18], edge: [0.42, 0.56, 1.0], intensity: 1.05, fade: 1.35, turb: 0.45, phase: 0.71 }
+      ));
+
+      /* nine individual nozzle jets (single instanced draw call) */
+      var jetProfile = [[0.135, 0], [0.125, 0.1], [0.15, 0.32], [0.19, 0.62], [0.24, 1.0]];
+      var jetPts = [];
+      for (var jp = 0; jp < jetProfile.length; jp++) jetPts.push(new T.Vector2(jetProfile[jp][0], -jetProfile[jp][1] * 0.9));
+      var jetGeo = new T.LatheGeometry(jetPts, 16);
+      var phases = new Float32Array(engineXf.length);
+      for (var jph = 0; jph < engineXf.length; jph++) phases[jph] = jph * 0.37 + (jph % 3) * 0.11;
+      jetGeo.setAttribute('aPhase', new T.InstancedBufferAttribute(phases, 1));
+      var jetMat = new T.ShaderMaterial({
+        uniforms: {
+          uTime: { value: 0 },
+          uColHot: { value: new T.Color(0.92, 0.97, 1.0) },
+          uColMid: { value: new T.Color(1.0, 0.63, 0.24) },
+          uColTail: { value: new T.Color(0.95, 0.24, 0.05) },
+          uColEdge: { value: new T.Color(0.46, 0.6, 1.0) },
+          uIntensity: { value: 0.95 }, uFade: { value: 1.15 }, uTurb: { value: 0.6 }
+        },
+        vertexShader: jetVert, fragmentShader: plumeFrag,
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.DoubleSide
+      });
+      var jets = new T.InstancedMesh(jetGeo, jetMat, engineXf.length);
+      var jm = new T.Matrix4();
+      for (var jj = 0; jj < engineXf.length; jj++) {
+        jm.makeTranslation(engineXf[jj][0], engineY - 0.60, engineXf[jj][2]);
+        jets.setMatrixAt(jj, jm);
+      }
+      jets.instanceMatrix.needsUpdate = true;
+      jets.frustumCulled = false;
+      model.add(jets);
+
+      /* soft thermal glow at each nozzle exit */
+      var flameTex = radialTex(128, [
+        [0, 'rgba(255,250,236,1)'], [0.16, 'rgba(255,220,160,0.85)'],
+        [0.42, 'rgba(255,140,56,0.30)'], [0.72, 'rgba(255,80,24,0.06)'], [1, 'rgba(255,60,10,0)']
+      ]);
+      var glowPos = new Float32Array(engineXf.length * 3);
+      for (var gi = 0; gi < engineXf.length; gi++) {
+        glowPos[gi * 3] = engineXf[gi][0]; glowPos[gi * 3 + 1] = engineY - 0.63; glowPos[gi * 3 + 2] = engineXf[gi][2];
+      }
+      var glowGeo = new T.BufferGeometry();
+      glowGeo.setAttribute('position', new T.BufferAttribute(glowPos, 3));
+      var glowMat = new T.PointsMaterial({
+        map: flameTex, color: 0xffd2a0, size: 0.46, sizeAttenuation: true,
+        transparent: true, opacity: 0.8, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false
+      });
+      var nozzleGlow = new T.Points(glowGeo, glowMat);
+      nozzleGlow.frustumCulled = false;
+      model.add(nozzleGlow);
+
+      var halo = new T.Sprite(new T.SpriteMaterial({
+        map: flameTex, color: 0xffb066, transparent: true, opacity: 0.45, depthWrite: false, blending: T.AdditiveBlending, toneMapped: false
+      }));
+      halo.position.set(0, engineY - 0.95, 0);
+      halo.scale.set(2.0, 2.0, 1);
+      model.add(halo);
+
+      /* embers drifting down the plume */
+      var sparkCount = 64, srnd = mulberry32(901);
+      var sPos = new Float32Array(sparkCount * 3), sVel = new Float32Array(sparkCount * 3), sDat = new Float32Array(sparkCount * 3);
+      for (var si = 0; si < sparkCount; si++) {
+        var sa = srnd() * Math.PI * 2, srad = Math.sqrt(srnd()) * 0.34;
+        var ex = Math.cos(sa) * srad, ez = Math.sin(sa) * srad;
+        sPos[si * 3] = ex; sPos[si * 3 + 1] = engineY - 0.62 - srnd() * 0.18; sPos[si * 3 + 2] = ez;
+        sVel[si * 3] = (srnd() - 0.5) * 1.15 + (ex / 0.34) * 0.42;
+        sVel[si * 3 + 1] = -(1.8 + srnd() * 1.7);
+        sVel[si * 3 + 2] = (srnd() - 0.5) * 1.15 + (ez / 0.34) * 0.42;
+        sDat[si * 3] = srnd();
+        sDat[si * 3 + 1] = 0.026 + srnd() * 0.04;
+        sDat[si * 3 + 2] = 0.85 + srnd() * 0.9;
+      }
+      var sparkGeo = new T.BufferGeometry();
+      sparkGeo.setAttribute('position', new T.BufferAttribute(sPos, 3));
+      sparkGeo.setAttribute('aVel', new T.BufferAttribute(sVel, 3));
+      sparkGeo.setAttribute('aDat', new T.BufferAttribute(sDat, 3));
+      var sparkMat = new T.ShaderMaterial({
+        uniforms: { uTime: { value: 0 }, uPointScale: { value: H * dprNow * 1.207 } },
+        vertexShader: [
+          'attribute vec3 aVel;',
+          'attribute vec3 aDat;',
+          'uniform float uTime;',
+          'uniform float uPointScale;',
+          'varying vec3 vColor;',
+          'varying float vAlpha;',
+          'void main(){',
+          '  float life = fract(aDat.x + uTime * aDat.z);',
+          '  vec3 p = position + aVel * life;',
+          '  p.x += sin(life * 6.0 + aDat.x * 43.0) * 0.055 * life;',
+          '  p.z += cos(life * 5.0 + aDat.x * 29.0) * 0.055 * life;',
+          '  vec4 mv = modelViewMatrix * vec4(p, 1.0);',
+          '  gl_Position = projectionMatrix * mv;',
+          '  gl_PointSize = aDat.y * uPointScale / max(1.0, -mv.z) * (1.0 - 0.45 * life);',
+          '  vec3 c0 = vec3(1.0, 0.92, 0.74);',
+          '  vec3 c1 = vec3(1.0, 0.42, 0.10);',
+          '  vColor = mix(c0, c1, smoothstep(0.0, 0.85, life)) * (0.75 + 0.25 * sin(uTime * 37.0 + aDat.x * 80.0));',
+          '  vAlpha = smoothstep(0.0, 0.05, life) * pow(1.0 - life, 1.5);',
+          '}'
+        ].join('\n'),
+        fragmentShader: [
+          'varying vec3 vColor;',
+          'varying float vAlpha;',
+          'void main(){',
+          '  vec2 c = gl_PointCoord - 0.5;',
+          '  float d = length(c);',
+          '  if (d > 0.5) discard;',
+          '  float a = pow(smoothstep(0.5, 0.0, d), 2.0);',
+          '  gl_FragColor = vec4(vColor, a * vAlpha);',
+          '}'
+        ].join('\n'),
+        transparent: true, depthWrite: false, blending: T.AdditiveBlending
+      });
+      var sparks = new T.Points(sparkGeo, sparkMat);
+      sparks.frustumCulled = false;
+      model.add(sparks);
+
+      /* warm bounce light on the skirt, legs and lower tank */
+      var fireLight = new T.PointLight(0xff8a42, 1.8, 4.5, 2);
+      fireLight.position.set(0, engineY - 1.15, 0);
+      model.add(fireLight);
+
+      return { plumeMats: plumeMats, jetMat: jetMat, sparkMat: sparkMat, glowMat: glowMat, halo: halo, light: fireLight };
+    })();
     /* --- grid fins (instanced lattice) --- */
     (function buildGridFins(){
       var parts = [
@@ -1018,6 +1256,7 @@
       sat.userData.base = { x: BB.hw * (mobile ? 0.28 : 0.36), y: BB.hh * (mobile ? 0.66 : 0.58), z: -10 };
       sat.position.set(sat.userData.base.x, sat.userData.base.y, sat.userData.base.z);
       rocketRoot.scale.setScalar(mobile ? 0.31 : 0.44);
+      exhaust.sparkMat.uniforms.uPointScale.value = H * dprNow * 1.207;
     }
 
     function placeRocket(t){
@@ -1033,6 +1272,15 @@
     }
     function updateWorld(t){
       placeRocket(t);
+      /* engine flame flicker: shader turbulence + light/halo shimmer at engine order */
+      var flick = 0.86 + 0.08 * Math.sin(t * 13.0) + 0.05 * Math.sin(t * 23.0 + 1.7) + 0.03 * Math.sin(t * 37.0 + 0.6);
+      for (var fi = 0; fi < exhaust.plumeMats.length; fi++) exhaust.plumeMats[fi].uniforms.uTime.value = t;
+      exhaust.jetMat.uniforms.uTime.value = t;
+      exhaust.sparkMat.uniforms.uTime.value = t;
+      exhaust.glowMat.opacity = 0.62 + 0.3 * flick;
+      exhaust.halo.material.opacity = 0.38 + 0.22 * flick;
+      exhaust.light.intensity = 1.15 + 0.55 * flick;
+      M.bell.emissiveIntensity = 0.12 + 0.14 * flick;
       sat.position.x = sat.userData.base.x + Math.sin(t * 0.08) * BB.hw * 0.012;
       sat.position.y = sat.userData.base.y + Math.cos(t * 0.07) * BB.hh * 0.012;
       sat.rotation.set(0.55 + t * 0.03, 0.65 + t * 0.055, 0.3 + Math.sin(t * 0.1) * 0.12);
@@ -1071,6 +1319,7 @@
         if ((cpu > 18 || wall > (inView ? 45 : drawGap + 30)) && dprNow > 1) {
           dprNow = 1; renderer.setPixelRatio(1); renderer.setSize(W, H);
           for (var si = 0; si < starLayers.length; si++) starLayers[si].uniforms.uPixelRatio.value = 1;
+          exhaust.sparkMat.uniforms.uPointScale.value = H * 1.207;
         }
         ft = 0; fn = 0; wt = 0;
       }
