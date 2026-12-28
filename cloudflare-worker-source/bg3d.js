@@ -1,8 +1,6 @@
-/* Landing page 3D backdrop: orbital rocket above Earth.
-   Realistic PBR spacecraft + Earth textures (see /assets/bg-earth-*.webp),
-   procedural paint/carbon/engine textures, starfield shader, atmosphere scattering.
-   Earth imagery: NASA Blue Marble / Black Marble via three.js examples (MIT);
-   cloud map: Solar System Scope (https://www.solarsystemscope.com/textures/, CC BY 4.0).
+/* Landing page 3D backdrop: orbital rocket in open space.
+   Realistic PBR spacecraft with procedural paint/carbon/engine textures,
+   starfield shader and sun glare.
    Falls back to the SVG rocket if WebGL or module loading is unavailable. */
 (function(){
   'use strict';
@@ -47,14 +45,6 @@
     cam.position.set(0, 0, 10);
     var BB = { hh: 4.14, hw: 5.98 };
     var sunDir = new T.Vector3(0.76, 0.40, 0.50).normalize();
-
-    /* start Earth texture downloads immediately so they overlap procedural map generation */
-    var earthTex = Promise.all([
-      loadTex('/assets/bg-earth-day.webp', true),
-      loadTex('/assets/bg-earth-clouds.webp', false),
-      loadTex('/assets/bg-earth-lights.webp', true),
-      loadTex('/assets/bg-earth-rough.webp', false)
-    ]);
 
     renderer.domElement.addEventListener('webglcontextlost', function(ev){
       ev.preventDefault();
@@ -565,9 +555,6 @@
       g.globalCompositeOperation = 'lighter';
       blob(sunPx, 46, [[0, 'rgba(255,250,238,0.95)'], [0.06, 'rgba(255,240,214,0.85)'], [0.18, 'rgba(255,214,170,0.38)'], [0.5, 'rgba(160,140,255,0.10)'], [1, 'rgba(0,0,0,0)']]);
       blob(sunPx, 14, [[0, 'rgba(255,255,250,1)'], [0.35, 'rgba(255,246,224,0.9)'], [1, 'rgba(255,230,190,0)']]);
-      /* earth glow from below/front-right */
-      var earthPx = dirToPx(0.55, -0.72, 0.42);
-      blob(earthPx, 75, [[0, 'rgba(110,160,255,0.55)'], [0.35, 'rgba(60,105,215,0.24)'], [0.7, 'rgba(50,70,160,0.06)'], [1, 'rgba(0,0,0,0)']]);
       g.globalCompositeOperation = 'source-over';
       var envTex = new T.CanvasTexture(c);
       envTex.mapping = T.EquirectangularReflectionMapping;
@@ -584,9 +571,10 @@
     var sunLight = new T.DirectionalLight(0xfff0dc, 3.6);
     sunLight.position.copy(sunDir).multiplyScalar(12);
     scene.add(sunLight);
-    var earthShine = new T.DirectionalLight(0x6f9cff, 0.9);
-    earthShine.position.set(4, -6, -5);
-    scene.add(earthShine);
+    /* cool fill from below keeps the shaded side of the rocket readable against space */
+    var fillLight = new T.DirectionalLight(0x6f9cff, 0.62);
+    fillLight.position.set(4, -6, -5);
+    scene.add(fillLight);
     var rimLight = new T.DirectionalLight(0xb8a8ff, 0.5);
     rimLight.position.set(-8, 3, -4);
     scene.add(rimLight);
@@ -822,130 +810,6 @@
       addInstanced(portGeo, M.darkMetal, portXf);
     })();
 
-    /* ================= Earth (texture-backed, with clouds / lights / atmosphere) ================= */
-    var earthTilt = new T.Group();
-    earthTilt.position.set(0, 0, -7);
-    earthTilt.rotation.set(0.24, 0.0, 0.38);
-    scene.add(earthTilt);
-    var earthMat = new T.MeshStandardMaterial({ color: 0x16386e, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.28 });
-    var earth = new T.Mesh(new T.SphereGeometry(1, 64, 40), earthMat);
-    earthTilt.add(earth);
-    var cloudMat = new T.MeshStandardMaterial({
-      color: 0xe6efff, roughness: 1.0, metalness: 0.0, transparent: true, opacity: 0, depthWrite: false, envMapIntensity: 0.2
-    });
-    var cloudMesh = new T.Mesh(new T.SphereGeometry(1.006, 64, 40), cloudMat);
-    earthTilt.add(cloudMesh);
-
-    function makeAtmosphere(radiusScale, colA, colB, intensity, power){
-      var geo = new T.SphereGeometry(1, 64, 40);
-      var mat = new T.ShaderMaterial({
-        uniforms: {
-          uSunDir: { value: sunDir },
-          uColorA: { value: new T.Color(colA) },
-          uColorB: { value: new T.Color(colB) },
-          uIntensity: { value: intensity },
-          uPower: { value: power },
-          uLimb: { value: Math.sqrt(Math.max(1e-4, 1 - 1 / (radiusScale * radiusScale))) }
-        },
-        vertexShader: [
-          'varying vec3 vWN;',
-          'varying vec3 vWP;',
-          'void main(){',
-          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
-          '  vWP = wp.xyz;',
-          '  vWN = normalize(mat3(modelMatrix) * normal);',
-          '  gl_Position = projectionMatrix * viewMatrix * wp;',
-          '}'
-        ].join('\n'),
-        fragmentShader: [
-          'uniform vec3 uSunDir;',
-          'uniform vec3 uColorA;',
-          'uniform vec3 uColorB;',
-          'uniform float uIntensity;',
-          'uniform float uPower;',
-          'uniform float uLimb;',
-          'varying vec3 vWN;',
-          'varying vec3 vWP;',
-          'void main(){',
-          '  vec3 n = normalize(vWN);',
-          '  vec3 v = normalize(cameraPosition - vWP);',
-          '  float r = clamp(-dot(n, v), 0.0, 1.0);',
-          '  float g = pow(clamp(r / uLimb, 0.0, 1.0), uPower);',
-          '  float sun = smoothstep(-0.45, 0.5, dot(n, uSunDir));',
-          '  vec3 col = mix(uColorB, uColorA, g);',
-          '  gl_FragColor = vec4(col * uIntensity * g * (0.2 + 0.95 * sun), 1.0);',
-          '}'
-        ].join('\n'),
-        transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.BackSide
-      });
-      var m = new T.Mesh(geo, mat);
-      m.scale.setScalar(radiusScale);
-      earthTilt.add(m);
-      return m;
-    }
-    makeAtmosphere(1.072, 0x9cc8ff, 0x5d74ff, 1.08, 2.5);
-    makeAtmosphere(1.165, 0x6ea0ff, 0x4a56ff, 0.34, 3.1);
-
-    /* thin blue haze hugging the surface (sunlit limb) */
-    (function buildHaze(){
-      var mat = new T.ShaderMaterial({
-        uniforms: {
-          uSunDir: { value: sunDir },
-          uColor: { value: new T.Color(0x74b2ff) },
-          uIntensity: { value: 0.6 }
-        },
-        vertexShader: [
-          'varying vec3 vWN;',
-          'varying vec3 vWP;',
-          'void main(){',
-          '  vec4 wp = modelMatrix * vec4(position, 1.0);',
-          '  vWP = wp.xyz;',
-          '  vWN = normalize(mat3(modelMatrix) * normal);',
-          '  gl_Position = projectionMatrix * viewMatrix * wp;',
-          '}'
-        ].join('\n'),
-        fragmentShader: [
-          'uniform vec3 uSunDir;',
-          'uniform vec3 uColor;',
-          'uniform float uIntensity;',
-          'varying vec3 vWN;',
-          'varying vec3 vWP;',
-          'void main(){',
-          '  vec3 n = normalize(vWN);',
-          '  vec3 v = normalize(cameraPosition - vWP);',
-          '  float ndv = clamp(dot(n, v), 0.0, 1.0);',
-          '  float g = pow(1.0 - ndv, 3.4);',
-          '  float sun = smoothstep(-0.25, 0.55, dot(n, uSunDir));',
-          '  gl_FragColor = vec4(uColor * g * (0.12 + 0.9 * sun) * uIntensity, 1.0);',
-          '}'
-        ].join('\n'),
-        transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide
-      });
-      var m = new T.Mesh(new T.SphereGeometry(1.003, 64, 40), mat);
-      earthTilt.add(m);
-    })();
-
-    var earthLon0 = 0.65;
-    function loadTex(path, srgb){
-      return new Promise(function(resolve){
-        new T.TextureLoader().load(path + assetQuery, function(tex){
-          if (srgb) tex.colorSpace = T.SRGBColorSpace;
-          tex.anisotropy = maxAniso;
-          tex.wrapS = T.RepeatWrapping;
-          tex.wrapT = T.ClampToEdgeWrapping;
-          tex.needsUpdate = true;
-          resolve(tex);
-        }, undefined, function(){ resolve(null); });
-      });
-    }
-    earthTex.then(function(tx){
-      if (tx[0]) { earthMat.map = tx[0]; earthMat.color.set(0xffffff); earthMat.needsUpdate = true; }
-      if (tx[3]) { earthMat.roughnessMap = tx[3]; earthMat.roughness = 1.0; earthMat.metalness = 0.0; earthMat.needsUpdate = true; }
-      if (tx[2]) { earthMat.emissiveMap = tx[2]; earthMat.emissive.set(0xffe7bd); earthMat.emissiveIntensity = 1.15; earthMat.needsUpdate = true; }
-      if (tx[1]) { cloudMat.alphaMap = tx[1]; cloudMat.opacity = 0.86; cloudMat.needsUpdate = true; }
-      if (reduced) renderer.render(scene, cam);
-    });
-
     /* ================= starfield + band ================= */
     function makeStars(count, band, seed){
       var rnd = mulberry32(seed);
@@ -1142,10 +1006,6 @@
     function layoutObjectPositions(){
       BB = bounds();
       var mobile = W < 760;
-      /* Earth limb bottom-right */
-      var er = BB.hh * (mobile ? 2.0 : 2.08);
-      earthTilt.scale.setScalar(er);
-      earthTilt.position.set(BB.hw * (mobile ? 0.9 : 0.88), -BB.hh * (mobile ? 1.82 : 1.88), -7.0);
       /* sun glare near the top-right corner */
       var sunX = BB.hw * (mobile ? 1.22 : 1.44), sunY = BB.hh * (mobile ? 1.12 : 1.38);
       sunCore.position.set(sunX, sunY, -8.0);
@@ -1173,8 +1033,6 @@
     }
     function updateWorld(t){
       placeRocket(t);
-      earth.rotation.y = earthLon0 + t * 0.0065;
-      cloudMesh.rotation.y = earthLon0 + 0.45 + t * 0.0105;
       sat.position.x = sat.userData.base.x + Math.sin(t * 0.08) * BB.hw * 0.012;
       sat.position.y = sat.userData.base.y + Math.cos(t * 0.07) * BB.hh * 0.012;
       sat.rotation.set(0.55 + t * 0.03, 0.65 + t * 0.055, 0.3 + Math.sin(t * 0.1) * 0.12);
