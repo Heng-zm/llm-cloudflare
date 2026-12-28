@@ -23,10 +23,12 @@
   function init(T){
     var W = Math.max(320, window.innerWidth);
     var H = Math.max(320, window.innerHeight);
-    var DPR0 = Math.min(window.devicePixelRatio || 1, 1.5);
+    /* backdrop layer: cap resolution on HiDPI screens and skip MSAA there
+       (the higher pixel density already antialiases the soft background) */
+    var DPR0 = Math.min(window.devicePixelRatio || 1, 1.25);
     var renderer;
     try {
-      renderer = new T.WebGLRenderer({ antialias: DPR0 <= 1.25, alpha: true, powerPreference: 'low-power', stencil: false });
+      renderer = new T.WebGLRenderer({ antialias: DPR0 <= 1.01, alpha: true, powerPreference: 'low-power', stencil: false });
     } catch (e) { return; }
     renderer.setPixelRatio(DPR0);
     renderer.setSize(W, H);
@@ -36,15 +38,8 @@
     var rcs = renderer.domElement.style;
     rcs.width = '100%'; rcs.height = '100%'; rcs.display = 'block';
     mount.appendChild(renderer.domElement);
-    var raf = 0, last = performance.now(), lastDraw = 0, live = false;
-    var ft = 0, fn = 0, dprNow = DPR0;
-    renderer.domElement.addEventListener('webglcontextlost', function(ev){
-      ev.preventDefault();
-      if (raf) { cancelAnimationFrame(raf); raf = 0; }
-    }, false);
-    renderer.domElement.addEventListener('webglcontextrestored', function(){
-      if (!reduced && !document.hidden && !raf) { last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(frame); }
-    }, false);
+    var raf = 0, last = performance.now(), lastDraw = 0, live = false, glLost = false, inView = true, drawGap = 33;
+    var ft = 0, fn = 0, wt = 0, prevDrawNow = 0, animT = 0, dprNow = DPR0;
 
     var maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     var scene = new T.Scene();
@@ -52,6 +47,22 @@
     cam.position.set(0, 0, 10);
     var BB = { hh: 4.14, hw: 5.98 };
     var sunDir = new T.Vector3(0.76, 0.40, 0.50).normalize();
+
+    /* start Earth texture downloads immediately so they overlap procedural map generation */
+    var earthTex = Promise.all([
+      loadTex('/assets/bg-earth-day.webp', true),
+      loadTex('/assets/bg-earth-clouds.webp', false),
+      loadTex('/assets/bg-earth-lights.webp', true),
+      loadTex('/assets/bg-earth-rough.webp', false)
+    ]);
+
+    renderer.domElement.addEventListener('webglcontextlost', function(ev){
+      ev.preventDefault();
+      glLost = true; stopLoop();
+    }, false);
+    renderer.domElement.addEventListener('webglcontextrestored', function(){
+      glLost = false; startLoop();
+    }, false);
 
     /* ================= small maths / canvas helpers ================= */
     function mulberry32(a){
@@ -113,14 +124,18 @@
       return c;
     }
     function normalCanvas(heightCanvas, strength, wrapX){
-      var w = heightCanvas.width, h = heightCanvas.height;
-      var src = heightCanvas.getContext('2d').getImageData(0, 0, w, h).data;
+      /* half-resolution normal map: samples the height canvas at 2px steps,
+         4x fewer per-pixel ops and a smaller texture upload for a subtle bump map */
+      var sw = heightCanvas.width, sh = heightCanvas.height;
+      var w = sw >> 1, h = sh >> 1;
+      var src = heightCanvas.getContext('2d').getImageData(0, 0, sw, sh).data;
       var out = mkCanvas(w, h), octx = out.getContext('2d');
       var img = octx.createImageData(w, h), d = img.data;
+      strength *= 0.5;
       function HH(x, y){
         if (wrapX) x = (x + w) % w; else x = Math.max(0, Math.min(w - 1, x));
         y = Math.max(0, Math.min(h - 1, y));
-        return src[(y * w + x) * 4] / 255;
+        return src[(((y << 1) * sw) + (x << 1)) * 4] / 255;
       }
       for (var y = 0; y < h; y++) {
         for (var x = 0; x < w; x++) {
@@ -180,23 +195,23 @@
       /* ---- albedo ---- */
       var ac = mkCanvas(w, h), g = ac.getContext('2d');
       g.fillStyle = '#e2e4e6'; g.fillRect(0, 0, w, h);
-      var mott = noiseCanvas(160, 160, seed, { fx: 4, fy: 3, oct: 3, lo: 214, hi: 255, wrapX: false });
+      var mott = noiseCanvas(96, 96, seed, { fx: 4, fy: 3, oct: 3, lo: 214, hi: 255, wrapX: false });
       g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.85;
       g.drawImage(mott, 0, 0, w, h);
       g.globalAlpha = 1;
-      var patch = noiseCanvas(96, 96, seed + 53, { fx: 2.5, fy: 2, oct: 2, lo: 150, hi: 255, wrapX: false });
+      var patch = noiseCanvas(64, 64, seed + 53, { fx: 2.5, fy: 2, oct: 2, lo: 150, hi: 255, wrapX: false });
       g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.42;
       g.drawImage(patch, 0, 0, w, h);
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 
       var hc = mkCanvas(w, h), hg = hc.getContext('2d');
       hg.fillStyle = '#808080'; hg.fillRect(0, 0, w, h);
-      var hn = noiseCanvas(128, 128, seed + 9, { fx: 8, fy: 6, oct: 2, lo: 120, hi: 138, wrapX: false });
+      var hn = noiseCanvas(64, 64, seed + 9, { fx: 8, fy: 6, oct: 2, lo: 120, hi: 138, wrapX: false });
       hg.globalAlpha = 0.55; hg.drawImage(hn, 0, 0, w, h); hg.globalAlpha = 1;
 
       var rc = mkCanvas(w, h), rg = rc.getContext('2d');
       rg.fillStyle = '#7c7c7c'; rg.fillRect(0, 0, w, h);
-      var rn = noiseCanvas(96, 96, seed + 17, { fx: 5, fy: 4, oct: 3, lo: 100, hi: 168, wrapX: false });
+      var rn = noiseCanvas(64, 64, seed + 17, { fx: 5, fy: 4, oct: 3, lo: 100, hi: 168, wrapX: false });
       rg.globalCompositeOperation = 'soft-light'; rg.globalAlpha = 0.6;
       rg.drawImage(rn, 0, 0, w, h);
       rg.globalCompositeOperation = 'source-over'; rg.globalAlpha = 1;
@@ -368,20 +383,20 @@
       var w = 512, h = 256, seed = 733;
       var ac = mkCanvas(w, h), g = ac.getContext('2d');
       g.fillStyle = '#e4e6e8'; g.fillRect(0, 0, w, h);
-      var mott = noiseCanvas(160, 160, seed, { fx: 4, fy: 3, oct: 3, lo: 218, hi: 255, wrapX: false });
+      var mott = noiseCanvas(96, 96, seed, { fx: 4, fy: 3, oct: 3, lo: 218, hi: 255, wrapX: false });
       g.globalCompositeOperation = 'multiply'; g.globalAlpha = 0.85; g.drawImage(mott, 0, 0, w, h);
       g.globalAlpha = 1;
-      var patch = noiseCanvas(96, 96, seed + 53, { fx: 2.5, fy: 2, oct: 2, lo: 170, hi: 255, wrapX: false });
+      var patch = noiseCanvas(64, 64, seed + 53, { fx: 2.5, fy: 2, oct: 2, lo: 170, hi: 255, wrapX: false });
       g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.35; g.drawImage(patch, 0, 0, w, h);
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
 
       var hc = mkCanvas(w, h), hg = hc.getContext('2d');
       hg.fillStyle = '#808080'; hg.fillRect(0, 0, w, h);
-      var hn = noiseCanvas(128, 128, seed + 9, { fx: 8, fy: 6, oct: 2, lo: 122, hi: 136, wrapX: false });
+      var hn = noiseCanvas(64, 64, seed + 9, { fx: 8, fy: 6, oct: 2, lo: 122, hi: 136, wrapX: false });
       hg.globalAlpha = 0.5; hg.drawImage(hn, 0, 0, w, h); hg.globalAlpha = 1;
       var rc = mkCanvas(w, h), rg = rc.getContext('2d');
       rg.fillStyle = '#7a7a7a'; rg.fillRect(0, 0, w, h);
-      var rn = noiseCanvas(96, 96, seed + 17, { fx: 5, fy: 4, oct: 3, lo: 104, hi: 166, wrapX: false });
+      var rn = noiseCanvas(64, 64, seed + 17, { fx: 5, fy: 4, oct: 3, lo: 104, hi: 166, wrapX: false });
       rg.globalCompositeOperation = 'soft-light'; rg.globalAlpha = 0.55; rg.drawImage(rn, 0, 0, w, h);
       rg.globalCompositeOperation = 'source-over'; rg.globalAlpha = 1;
 
@@ -461,13 +476,13 @@
         }
       }
       /* resin sheen variation */
-      var rn = noiseCanvas(64, 64, 77, { fx: 3, fy: 3, oct: 2, lo: 96, hi: 170, wrapX: false });
+      var rn = noiseCanvas(48, 48, 77, { fx: 3, fy: 3, oct: 2, lo: 96, hi: 170, wrapX: false });
       g.globalCompositeOperation = 'soft-light'; g.globalAlpha = 0.35; g.drawImage(rn, 0, 0, s, s);
       g.globalCompositeOperation = 'source-over'; g.globalAlpha = 1;
       return {
         map: texFrom(ac, true, true),
         normalMap: texFrom(normalCanvas(hc, 1.6, true), false, true),
-        roughnessMap: texFrom(noiseCanvas(128, 128, 53, { fx: 4, fy: 4, oct: 3, lo: 86, hi: 150 }), false, true)
+        roughnessMap: texFrom(noiseCanvas(64, 64, 53, { fx: 4, fy: 4, oct: 3, lo: 86, hi: 150 }), false, true)
       };
     }
 
@@ -513,45 +528,46 @@
     }
 
     function buildFoilNormal(){
-      var hc = noiseCanvas(128, 128, 612, { fx: 4, fy: 4, oct: 3, lo: 90, hi: 170, wrapX: false });
+      var hc = noiseCanvas(64, 64, 612, { fx: 4, fy: 4, oct: 3, lo: 90, hi: 170, wrapX: false });
       return texFrom(normalCanvas(hc, 2.6, false), false, false);
     }
 
     /* ================= environment (PMREM) & lights ================= */
     (function buildEnvironment(){
-      var c = mkCanvas(512, 256), g = c.getContext('2d');
-      var lg = g.createLinearGradient(0, 0, 0, 256);
+      var ew = 256, eh = 128;
+      var c = mkCanvas(ew, eh), g = c.getContext('2d');
+      var lg = g.createLinearGradient(0, 0, 0, eh);
       lg.addColorStop(0, '#04060d');
       lg.addColorStop(0.38, '#0a1020');
       lg.addColorStop(0.5, '#1b2350');
       lg.addColorStop(0.56, '#243069');
       lg.addColorStop(0.68, '#131d3e');
       lg.addColorStop(1, '#03050a');
-      g.fillStyle = lg; g.fillRect(0, 0, 512, 256);
+      g.fillStyle = lg; g.fillRect(0, 0, ew, eh);
       /* equirect-direction helper */
       function dirToPx(x, y, z){
         var d = new T.Vector3(x, y, z).normalize();
         var u = Math.atan2(d.z, d.x) / (Math.PI * 2) + 0.5;
         var v = Math.asin(Math.max(-1, Math.min(1, d.y))) / Math.PI + 0.5;
-        return [u * 512, (1 - v) * 256];
+        return [u * ew, (1 - v) * eh];
       }
       function blob(sp, r, stops){
-        var sx = sp[0], sy = Math.max(8, Math.min(248, sp[1]));
+        var sx = sp[0], sy = Math.max(4, Math.min(eh - 4, sp[1]));
         for (var k = -1; k <= 1; k++) {
-          var gr = g.createRadialGradient(sx + k * 512, sy, 0, sx + k * 512, sy, r);
+          var gr = g.createRadialGradient(sx + k * ew, sy, 0, sx + k * ew, sy, r);
           for (var i = 0; i < stops.length; i++) gr.addColorStop(stops[i][0], stops[i][1]);
           g.fillStyle = gr;
-          g.fillRect(sx + k * 512 - r, 0, r * 2, 256);
+          g.fillRect(sx + k * ew - r, 0, r * 2, eh);
         }
       }
       /* the sun: hot core + warm halo */
       var sunPx = dirToPx(sunDir.x, sunDir.y, sunDir.z);
       g.globalCompositeOperation = 'lighter';
-      blob(sunPx, 92, [[0, 'rgba(255,250,238,0.95)'], [0.06, 'rgba(255,240,214,0.85)'], [0.18, 'rgba(255,214,170,0.38)'], [0.5, 'rgba(160,140,255,0.10)'], [1, 'rgba(0,0,0,0)']]);
-      blob(sunPx, 28, [[0, 'rgba(255,255,250,1)'], [0.35, 'rgba(255,246,224,0.9)'], [1, 'rgba(255,230,190,0)']]);
+      blob(sunPx, 46, [[0, 'rgba(255,250,238,0.95)'], [0.06, 'rgba(255,240,214,0.85)'], [0.18, 'rgba(255,214,170,0.38)'], [0.5, 'rgba(160,140,255,0.10)'], [1, 'rgba(0,0,0,0)']]);
+      blob(sunPx, 14, [[0, 'rgba(255,255,250,1)'], [0.35, 'rgba(255,246,224,0.9)'], [1, 'rgba(255,230,190,0)']]);
       /* earth glow from below/front-right */
       var earthPx = dirToPx(0.55, -0.72, 0.42);
-      blob(earthPx, 150, [[0, 'rgba(110,160,255,0.55)'], [0.35, 'rgba(60,105,215,0.24)'], [0.7, 'rgba(50,70,160,0.06)'], [1, 'rgba(0,0,0,0)']]);
+      blob(earthPx, 75, [[0, 'rgba(110,160,255,0.55)'], [0.35, 'rgba(60,105,215,0.24)'], [0.7, 'rgba(50,70,160,0.06)'], [1, 'rgba(0,0,0,0)']]);
       g.globalCompositeOperation = 'source-over';
       var envTex = new T.CanvasTexture(c);
       envTex.mapping = T.EquirectangularReflectionMapping;
@@ -584,20 +600,18 @@
     var foilNormal = buildFoilNormal();
 
     var M = {};
-    M.tank = new T.MeshPhysicalMaterial({
+    /* MeshStandard (not Physical/clearcoat): same paint sheen from the rmap + envmap at a lower per-pixel cost */
+    M.tank = new T.MeshStandardMaterial({
       map: tankPaint.map, normalMap: tankPaint.normalMap, normalScale: new T.Vector2(0.85, 0.85),
-      roughnessMap: tankPaint.roughnessMap, roughness: 1.0, metalness: 0.05,
-      clearcoat: 0.28, clearcoatRoughness: 0.32, envMapIntensity: 0.95
+      roughnessMap: tankPaint.roughnessMap, roughness: 0.84, metalness: 0.08, envMapIntensity: 1.18
     });
-    M.fairing = new T.MeshPhysicalMaterial({
+    M.fairing = new T.MeshStandardMaterial({
       map: fairingPaint.map, normalMap: fairingPaint.normalMap, normalScale: new T.Vector2(0.75, 0.75),
-      roughnessMap: fairingPaint.roughnessMap, roughness: 1.0, metalness: 0.05,
-      clearcoat: 0.34, clearcoatRoughness: 0.28, envMapIntensity: 1.0
+      roughnessMap: fairingPaint.roughnessMap, roughness: 0.84, metalness: 0.08, envMapIntensity: 1.22
     });
-    M.upper = new T.MeshPhysicalMaterial({
+    M.upper = new T.MeshStandardMaterial({
       map: stagePaint.map, normalMap: stagePaint.normalMap, normalScale: new T.Vector2(0.7, 0.7),
-      roughnessMap: stagePaint.roughnessMap, roughness: 1.0, metalness: 0.05,
-      clearcoat: 0.32, clearcoatRoughness: 0.3, envMapIntensity: 1.0
+      roughnessMap: stagePaint.roughnessMap, roughness: 0.82, metalness: 0.08, envMapIntensity: 1.22
     });
     M.collar = M.fairing;
     var spin0 = 0.42;
@@ -605,20 +619,17 @@
     var artFacing = -(spin0 + 0.28);
     function faceArt(mesh, uCenter){ mesh.rotation.y = artFacing - Math.PI * 2 * uCenter; }
     M.trim = new T.MeshStandardMaterial({ color: 0xd4d6da, metalness: 0.35, roughness: 0.42, envMapIntensity: 0.9 });
-    M.carbonInter = new T.MeshPhysicalMaterial({
+    M.carbonInter = new T.MeshStandardMaterial({
       map: tileTex(carbonMaps.map, 18, 9), normalMap: tileTex(carbonMaps.normalMap, 18, 9), normalScale: new T.Vector2(0.9, 0.9),
-      roughnessMap: tileTex(carbonMaps.roughnessMap, 18, 9), roughness: 1.0, metalness: 0.32,
-      clearcoat: 0.62, clearcoatRoughness: 0.24, envMapIntensity: 1.05
+      roughnessMap: tileTex(carbonMaps.roughnessMap, 18, 9), roughness: 0.82, metalness: 0.36, envMapIntensity: 1.32
     });
-    M.carbonSkirt = new T.MeshPhysicalMaterial({
+    M.carbonSkirt = new T.MeshStandardMaterial({
       map: tileTex(carbonMaps.map, 16, 7), normalMap: tileTex(carbonMaps.normalMap, 16, 7), normalScale: new T.Vector2(0.9, 0.9),
-      roughnessMap: tileTex(carbonMaps.roughnessMap, 16, 7), roughness: 1.0, metalness: 0.32,
-      clearcoat: 0.5, clearcoatRoughness: 0.3, envMapIntensity: 1.0
+      roughnessMap: tileTex(carbonMaps.roughnessMap, 16, 7), roughness: 0.86, metalness: 0.36, envMapIntensity: 1.26
     });
-    M.carbonLeg = new T.MeshPhysicalMaterial({
+    M.carbonLeg = new T.MeshStandardMaterial({
       map: tileTex(carbonMaps.map, 3, 16), normalMap: tileTex(carbonMaps.normalMap, 3, 16), normalScale: new T.Vector2(0.9, 0.9),
-      roughnessMap: tileTex(carbonMaps.roughnessMap, 3, 16), roughness: 1.0, metalness: 0.3,
-      clearcoat: 0.55, clearcoatRoughness: 0.28, envMapIntensity: 1.0
+      roughnessMap: tileTex(carbonMaps.roughnessMap, 3, 16), roughness: 0.88, metalness: 0.34, envMapIntensity: 1.26
     });
     M.metal = new T.MeshStandardMaterial({ color: 0xa9adb6, metalness: 1.0, roughness: 0.3, envMapIntensity: 1.25 });
     M.darkMetal = new T.MeshStandardMaterial({ color: 0x3b3f49, metalness: 0.9, roughness: 0.42, envMapIntensity: 1.0 });
@@ -633,6 +644,23 @@
     var model = new T.Group();
     rocketRoot.add(model);
     scene.add(rocketRoot);
+
+    /* repeated parts share one InstancedMesh per part type (xform: [x, y, z, rotY?]) */
+    function addInstanced(geo, mat, xforms){
+      var im = new T.InstancedMesh(geo, mat, xforms.length);
+      var m4 = new T.Matrix4(), q = new T.Quaternion(), p3 = new T.Vector3(), s3 = new T.Vector3(1, 1, 1), e = new T.Euler();
+      for (var i = 0; i < xforms.length; i++) {
+        var xf = xforms[i];
+        p3.set(xf[0], xf[1], xf[2]);
+        if (xf[3]) q.setFromEuler(e.set(0, xf[3], 0)); else q.identity();
+        m4.compose(p3, q, s3);
+        im.setMatrixAt(i, m4);
+      }
+      im.instanceMatrix.needsUpdate = true;
+      im.frustumCulled = false;
+      model.add(im);
+      return im;
+    }
 
     /* --- first stage tank --- */
     var tank = new T.Mesh(new T.CylinderGeometry(R, R, 4.3, 80, 1, true), M.tank);
@@ -695,9 +723,9 @@
     }
     var skirt = new T.Mesh(new T.LatheGeometry(skirtPts, 80), M.carbonSkirt);
     model.add(skirt);
-    var heatShield = new T.Mesh(new T.CircleGeometry(0.445, 48), M.darkMetal);
-    heatShield.rotation.x = Math.PI / 2; heatShield.position.y = -3.94;
-    model.add(heatShield);
+    var heatShieldGeo = new T.CircleGeometry(0.445, 48);
+    heatShieldGeo.rotateX(Math.PI / 2);
+    addInstanced(heatShieldGeo, M.darkMetal, [[0, -3.94, 0]]);
 
     /* --- nine engine bells (octaweb) --- */
     var bellProfile = [
@@ -706,28 +734,16 @@
     ];
     var bellGeo = new T.LatheGeometry(bellProfile.map(function(p){ return new T.Vector2(p[0], p[1]); }), 30);
     var engineY = -3.77;
-    for (var ei = 0; ei < 9; ei++) {
-      var bell = new T.Mesh(bellGeo, M.bell);
-      if (ei === 0) {
-        bell.position.set(0, engineY, 0);
-      } else {
-        var ea = (ei - 1) * Math.PI / 4 + 0.2;
-        bell.position.set(Math.cos(ea) * 0.262, engineY, Math.sin(ea) * 0.262);
-      }
-      model.add(bell);
+    var engineXf = [[0, engineY, 0]];
+    for (var ei = 1; ei < 9; ei++) {
+      var ea = (ei - 1) * Math.PI / 4 + 0.2;
+      engineXf.push([Math.cos(ea) * 0.262, engineY, Math.sin(ea) * 0.262]);
     }
+    addInstanced(bellGeo, M.bell, engineXf);
     /* combustion chamber stubs behind bells */
     var chamberGeo = new T.CylinderGeometry(0.06, 0.075, 0.12, 14, 1, true);
     var chamberMat = new T.MeshStandardMaterial({ color: 0x5f574d, metalness: 1, roughness: 0.45 });
-    for (var ci2 = 0; ci2 < 9; ci2++) {
-      var ch = new T.Mesh(chamberGeo, chamberMat);
-      if (ci2 === 0) ch.position.set(0, engineY + 0.06, 0);
-      else {
-        var ca = (ci2 - 1) * Math.PI / 4 + 0.2;
-        ch.position.set(Math.cos(ca) * 0.262, engineY + 0.06, Math.sin(ca) * 0.262);
-      }
-      model.add(ch);
-    }
+    addInstanced(chamberGeo, chamberMat, engineXf.map(function(p){ return [p[0], p[1] + 0.06, p[2]]; }));
 
     /* --- grid fins (instanced lattice) --- */
     (function buildGridFins(){
@@ -765,18 +781,16 @@
       var footGeo = new T.BoxGeometry(0.14, 0.09, 0.10);
       var hingeGeo = new T.BoxGeometry(0.11, 0.12, 0.07);
       var legAngles = [Math.PI * 0.25, Math.PI * 0.75, Math.PI * 1.25, Math.PI * 1.75];
+      var legXf = [], footXf = [], hingeXf = [];
       for (var li = 0; li < legAngles.length; li++) {
         var ang = legAngles[li];
-        var leg = new T.Mesh(legGeo, M.carbonLeg);
-        leg.rotation.y = ang; leg.position.y = -2.23;
-        model.add(leg);
-        var foot = new T.Mesh(footGeo, M.darkMetal);
-        foot.position.set(Math.sin(ang) * 0.532, -3.17, Math.cos(ang) * 0.532);
-        foot.rotation.y = ang; model.add(foot);
-        var hinge = new T.Mesh(hingeGeo, M.darkMetal);
-        hinge.position.set(Math.sin(ang) * 0.522, -1.3, Math.cos(ang) * 0.522);
-        hinge.rotation.y = ang; model.add(hinge);
+        legXf.push([0, -2.23, 0, ang]);
+        footXf.push([Math.sin(ang) * 0.532, -3.17, Math.cos(ang) * 0.532, ang]);
+        hingeXf.push([Math.sin(ang) * 0.522, -1.3, Math.cos(ang) * 0.522, ang]);
       }
+      addInstanced(legGeo, M.carbonLeg, legXf);
+      addInstanced(footGeo, M.darkMetal, footXf);
+      addInstanced(hingeGeo, M.darkMetal, hingeXf);
     })();
 
     /* --- cable raceway with clamps --- */
@@ -785,31 +799,27 @@
       race.position.set(0.503, -1.12, 0);
       model.add(race);
       var clampGeo = new T.BoxGeometry(0.075, 0.042, 0.078);
-      for (var ci = 0; ci < 6; ci++) {
-        var cl = new T.Mesh(clampGeo, M.darkMetal);
-        cl.position.set(0.506, -3.0 + ci * 0.72, 0);
-        model.add(cl);
-      }
+      var clampXf = [];
+      for (var ci = 0; ci < 6; ci++) clampXf.push([0.506, -3.0 + ci * 0.72, 0]);
+      addInstanced(clampGeo, M.darkMetal, clampXf);
       /* small RCS thruster pods on upper stage */
       var podGeo = new T.BoxGeometry(0.07, 0.11, 0.09);
       var podAngles = [0.95, 0.95 + Math.PI / 2, 0.95 + Math.PI, 0.95 + Math.PI * 1.5];
+      var podXf = [];
       for (var pi = 0; pi < podAngles.length; pi++) {
         var pa = podAngles[pi];
-        var pod = new T.Mesh(podGeo, M.darkMetal);
-        pod.position.set(Math.cos(pa) * 0.515, 2.62, -Math.sin(pa) * 0.515);
-        pod.rotation.y = pa;
-        model.add(pod);
+        podXf.push([Math.cos(pa) * 0.515, 2.62, -Math.sin(pa) * 0.515, pa]);
       }
+      addInstanced(podGeo, M.darkMetal, podXf);
       /* umbilical / vent ports on tank */
       var portGeo = new T.BoxGeometry(0.03, 0.16, 0.11);
       var portAngles = [-0.55, 1.65];
+      var portXf = [];
       for (var qi = 0; qi < portAngles.length; qi++) {
         var qa = portAngles[qi];
-        var port = new T.Mesh(portGeo, M.darkMetal);
-        port.position.set(Math.cos(qa) * 0.508, 0.28, Math.sin(qa) * 0.508);
-        port.rotation.y = -qa;
-        model.add(port);
+        portXf.push([Math.cos(qa) * 0.508, 0.28, Math.sin(qa) * 0.508, -qa]);
       }
+      addInstanced(portGeo, M.darkMetal, portXf);
     })();
 
     /* ================= Earth (texture-backed, with clouds / lights / atmosphere) ================= */
@@ -818,16 +828,16 @@
     earthTilt.rotation.set(0.24, 0.0, 0.38);
     scene.add(earthTilt);
     var earthMat = new T.MeshStandardMaterial({ color: 0x16386e, roughness: 0.9, metalness: 0.0, envMapIntensity: 0.28 });
-    var earth = new T.Mesh(new T.SphereGeometry(1, 96, 64), earthMat);
+    var earth = new T.Mesh(new T.SphereGeometry(1, 64, 40), earthMat);
     earthTilt.add(earth);
     var cloudMat = new T.MeshStandardMaterial({
       color: 0xe6efff, roughness: 1.0, metalness: 0.0, transparent: true, opacity: 0, depthWrite: false, envMapIntensity: 0.2
     });
-    var cloudMesh = new T.Mesh(new T.SphereGeometry(1.006, 96, 64), cloudMat);
+    var cloudMesh = new T.Mesh(new T.SphereGeometry(1.006, 64, 40), cloudMat);
     earthTilt.add(cloudMesh);
 
     function makeAtmosphere(radiusScale, colA, colB, intensity, power){
-      var geo = new T.SphereGeometry(1, 96, 64);
+      var geo = new T.SphereGeometry(1, 64, 40);
       var mat = new T.ShaderMaterial({
         uniforms: {
           uSunDir: { value: sunDir },
@@ -911,7 +921,7 @@
         ].join('\n'),
         transparent: true, depthWrite: false, blending: T.AdditiveBlending, side: T.FrontSide
       });
-      var m = new T.Mesh(new T.SphereGeometry(1.003, 96, 64), mat);
+      var m = new T.Mesh(new T.SphereGeometry(1.003, 64, 40), mat);
       earthTilt.add(m);
     })();
 
@@ -928,12 +938,7 @@
         }, undefined, function(){ resolve(null); });
       });
     }
-    Promise.all([
-      loadTex('/assets/bg-earth-day.webp', true),
-      loadTex('/assets/bg-earth-clouds.webp', false),
-      loadTex('/assets/bg-earth-lights.webp', true),
-      loadTex('/assets/bg-earth-rough.webp', false)
-    ]).then(function(tx){
+    earthTex.then(function(tx){
       if (tx[0]) { earthMat.map = tx[0]; earthMat.color.set(0xffffff); earthMat.needsUpdate = true; }
       if (tx[3]) { earthMat.roughnessMap = tx[3]; earthMat.roughness = 1.0; earthMat.metalness = 0.0; earthMat.needsUpdate = true; }
       if (tx[2]) { earthMat.emissiveMap = tx[2]; earthMat.emissive.set(0xffe7bd); earthMat.emissiveIntensity = 1.15; earthMat.needsUpdate = true; }
@@ -1190,26 +1195,46 @@
       cam.lookAt(0, 0, 0);
     }
 
-    var startedAt = performance.now();
     function frame(now){
-      if (now - lastDraw < 33) { raf = requestAnimationFrame(frame); return; }
-      var dt = Math.min((now - last) / 1000, 0.05);
+      if (now - lastDraw < drawGap) { raf = requestAnimationFrame(frame); return; }
+      var dt = Math.max(0, Math.min((now - last) / 1000, 0.1));
       last = now; lastDraw = now;
-      var t = (now - startedAt) * 0.001;
+      animT += dt;
       updateCamera(dt);
-      updateWorld(t);
+      updateWorld(animT);
       var r0 = performance.now();
       renderer.render(scene, cam);
+      /* wall-clock gap between drawn frames catches GPU-bound stalls that CPU timing misses */
+      if (prevDrawNow) wt += Math.min(now - prevDrawNow, 180);
+      prevDrawNow = now;
       ft += performance.now() - r0; fn++;
-      if (fn >= 60) {
-        if (ft / fn > 22 && dprNow > 1) {
+      if (fn >= 30) {
+        var cpu = ft / fn, wall = fn > 1 ? wt / (fn - 1) : 0;
+        if ((cpu > 18 || wall > (inView ? 45 : drawGap + 30)) && dprNow > 1) {
           dprNow = 1; renderer.setPixelRatio(1); renderer.setSize(W, H);
           for (var si = 0; si < starLayers.length; si++) starLayers[si].uniforms.uPixelRatio.value = 1;
         }
-        ft = 0; fn = 0;
+        ft = 0; fn = 0; wt = 0;
       }
       if (!live) { live = true; mount.classList.add('is-live'); document.documentElement.classList.add('rocket3d-live'); }
       raf = requestAnimationFrame(frame);
+    }
+    function canRun(){ return !reduced && !glLost && !document.hidden; }
+    function startLoop(){
+      if (raf || !canRun()) return;
+      last = performance.now(); lastDraw = 0; prevDrawNow = 0; ft = 0; fn = 0; wt = 0;
+      raf = requestAnimationFrame(frame);
+    }
+    function stopLoop(){ if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+    function onScroll(){
+      var top = window.pageYOffset || document.documentElement.scrollTop || 0;
+      /* backdrop sits behind the top viewport; once scrolled past it, drop to a low frame rate
+         (about 10 fps) so the scene keeps drifting slowly for much less GPU work */
+      var visible = top < H * 0.92;
+      if (visible === inView) return;
+      inView = visible;
+      drawGap = inView ? 33 : 100;
+      prevDrawNow = 0; ft = 0; fn = 0; wt = 0; lastDraw = 0;
     }
 
     function onResize(){
@@ -1218,6 +1243,7 @@
       cam.aspect = W / H; cam.updateProjectionMatrix();
       layoutObjectPositions();
       if (reduced) { updateWorld(3.4); renderer.render(scene, cam); }
+      else onScroll();
     }
     window.addEventListener('resize', onResize);
 
@@ -1232,11 +1258,12 @@
         tpx = (ev.clientX / W - 0.5) * 2;
         tpy = (ev.clientY / H - 0.5) * 2;
       }, { passive: true });
-      raf = requestAnimationFrame(frame);
+      window.addEventListener('scroll', onScroll, { passive: true });
       document.addEventListener('visibilitychange', function(){
-        if (document.hidden) { cancelAnimationFrame(raf); raf = 0; }
-        else if (!raf) { last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(frame); }
+        if (document.hidden) stopLoop(); else startLoop();
       });
+      onScroll();
+      startLoop();
     }
   }
 
