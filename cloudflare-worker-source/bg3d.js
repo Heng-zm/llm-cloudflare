@@ -1,11 +1,15 @@
 (function(){
   var mount = document.getElementById('bg-rocket3d');
   if (!mount) return;
+  var conn = navigator.connection || navigator.webkitConnection || navigator.mozConnection;
+  if (conn && (conn.saveData || conn.effectiveType === 'slow-2g' || conn.effectiveType === '2g')) return;
+  var assetQuery = '';
+  try { if (document.currentScript && document.currentScript.src) assetQuery = new URL(document.currentScript.src).search; } catch (e) {}
   var reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   var booted = false;
   function boot(){
     if (booted) return; booted = true;
-    import('/vendor/three.module.min.js').then(function(T){
+    import('/vendor/three.module.min.js' + assetQuery).then(function(T){
       var W, H, renderer, DPR0;
       try {
         W = Math.max(320, window.innerWidth);
@@ -20,6 +24,13 @@
       var rcs = renderer.domElement.style;
       rcs.width = '100%'; rcs.height = '100%'; rcs.display = 'block';
       mount.appendChild(renderer.domElement);
+      renderer.domElement.addEventListener('webglcontextlost', function(ev){
+        ev.preventDefault();
+        if (raf) { cancelAnimationFrame(raf); raf = 0; }
+      }, false);
+      renderer.domElement.addEventListener('webglcontextrestored', function(){
+        if (!reduced && !document.hidden && !raf) { last = performance.now(); lastDraw = 0; raf = requestAnimationFrame(frame); }
+      }, false);
 
       var scene = new T.Scene();
       var cam = new T.PerspectiveCamera(45, W / H, 0.1, 100);

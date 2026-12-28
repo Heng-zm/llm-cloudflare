@@ -1384,9 +1384,31 @@ async function serveTextAsset(c, body, contentType, cacheControl) {
 }
 __name(serveTextAsset, "serveTextAsset");
 var docsPageAssetPromise = null;
+var staticAssetVersionPromise = null;
+function staticAssetVersion() {
+  if (!staticAssetVersionPromise) {
+    staticAssetVersionPromise = Promise.all([pageEtag(threeModuleJs), pageEtag(bg3dJs)]).then(([threeEtag, bgEtag]) => `${threeEtag.slice(1, 9)}-${bgEtag.slice(1, 9)}`);
+  }
+  return staticAssetVersionPromise;
+}
+__name(staticAssetVersion, "staticAssetVersion");
+var versionedPagePromises = /* @__PURE__ */ new Map();
+function versionedPageAsset(html) {
+  let pending = versionedPagePromises.get(html);
+  if (!pending) {
+    pending = staticAssetVersion().then((version) => prepareTextAsset(html.split("__BG3D_ASSET_V__").join(version)));
+    versionedPagePromises.set(html, pending);
+  }
+  return pending;
+}
+__name(versionedPageAsset, "versionedPageAsset");
+async function serveVersionedHtml(c, html, cacheControl) {
+  return servePreparedText(c, await versionedPageAsset(html), "text/html; charset=UTF-8", cacheControl);
+}
+__name(serveVersionedHtml, "serveVersionedHtml");
 function docsPageAsset() {
   if (!docsPageAssetPromise) {
-    docsPageAssetPromise = docsAssetVersion().then((version) => prepareTextAsset(docsHtml.split("__DOCS_ASSET_V__").join(version)));
+    docsPageAssetPromise = Promise.all([docsAssetVersion(), staticAssetVersion()]).then(([version, bgVersion]) => prepareTextAsset(docsHtml.split("__DOCS_ASSET_V__").join(version).split("__BG3D_ASSET_V__").join(bgVersion)));
   }
   return docsPageAssetPromise;
 }
@@ -3300,7 +3322,7 @@ app.use("*", async (c, next) => {
     console.error("Failed to apply CORS headers", err);
   }
 });
-admin.get("/", (c) => serveHtml(c, dashboardHtml, PAGE_CACHE_NONE));
+admin.get("/", (c) => serveVersionedHtml(c, dashboardHtml, PAGE_CACHE_NONE));
 admin.get("/api/session", async (c) => {
   const adminUser = String(c.env.ADMIN_USER ?? "admin").trim() || "admin";
   const adminPassword = String(c.env.ADMIN_PASSWORD ?? "");
@@ -4148,7 +4170,7 @@ var PUBLIC_API_INDEX = Object.freeze({
     status: "/status"
   }
 });
-app.get("/", (c) => serveHtml(c, landingHtml, PAGE_CACHE_PUBLIC));
+app.get("/", (c) => serveVersionedHtml(c, landingHtml, PAGE_CACHE_PUBLIC));
 app.get("/docs.css", async (c) => {
   const version = await docsAssetVersion();
   const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
@@ -4159,17 +4181,21 @@ app.get("/docs.client.js", async (c) => {
   const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
   return serveTextAsset(c, docsClientJs, "text/javascript; charset=UTF-8", cache);
 });
-app.get("/vendor/three.module.min.js", (c) => {
-  return serveTextAsset(c, threeModuleJs, "text/javascript; charset=UTF-8", DOCS_ASSET_CACHE_IMMUTABLE);
+app.get("/vendor/three.module.min.js", async (c) => {
+  const version = await staticAssetVersion();
+  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+  return serveTextAsset(c, threeModuleJs, "text/javascript; charset=UTF-8", cache);
 });
-app.get("/bg3d.js", (c) => {
-  return serveTextAsset(c, bg3dJs, "text/javascript; charset=UTF-8", DOCS_ASSET_CACHE_IMMUTABLE);
+app.get("/bg3d.js", async (c) => {
+  const version = await staticAssetVersion();
+  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+  return serveTextAsset(c, bg3dJs, "text/javascript; charset=UTF-8", cache);
 });
 app.get("/docs", async (c) => {
   return servePreparedText(c, await docsPageAsset(), "text/html; charset=UTF-8", PAGE_CACHE_PUBLIC);
 });
-app.get("/checkkey", (c) => serveHtml(c, checkkeyHtml, PAGE_CACHE_PRIVATE));
-app.get("/chat", (c) => serveHtml(c, chatHtml, PAGE_CACHE_PRIVATE));
+app.get("/checkkey", (c) => serveVersionedHtml(c, checkkeyHtml, PAGE_CACHE_PRIVATE));
+app.get("/chat", (c) => serveVersionedHtml(c, chatHtml, PAGE_CACHE_PRIVATE));
 app.get("/health", (c) => json(c, { ok: true, service: "llm-cloudflare-gateway", time: now(), database: databaseStatus(c.env) }));
 app.get("/og.png", (c) => {
   return new Response(ogPng, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" } });
