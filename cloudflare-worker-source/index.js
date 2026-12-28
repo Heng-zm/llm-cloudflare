@@ -14,6 +14,31 @@ import checkkeyHtml from "./checkkey.html";
 import chatHtml from "./chat.html";
 import errorHtml from "./error.html";
 
+// Self-hosted fonts, split page CSS/JS, PWA assets.
+import fontsCss from "./fonts.css";
+import interLatinWoff from "./fonts/inter-latin.woff2";
+import interLatinExtWoff from "./fonts/inter-latin-ext.woff2";
+import jetbrainsMonoLatinWoff from "./fonts/jetbrains-mono-latin.woff2";
+import jetbrainsMonoLatinExtWoff from "./fonts/jetbrains-mono-latin-ext.woff2";
+import notoSansKhmerKhmerWoff from "./fonts/noto-sans-khmer-khmer.woff2";
+import landingCss from "./assets/landing.css";
+import landingJs from "./assets/landing.js";
+import checkkeyCss from "./assets/checkkey.css";
+import checkkeyJs from "./assets/checkkey.js";
+import chatCss from "./assets/chat.css";
+import chatJs from "./assets/chat.js";
+import dashboardCss from "./assets/dashboard.css";
+import dashboardJs from "./assets/dashboard.js";
+import cursorJs from "./assets/cursor.js";
+import pwaJs from "./assets/pwa.js";
+import swJs from "./sw.js";
+import manifestWebmanifest from "./manifest.webmanifest";
+import icon192Png from "./icons/icon-192.png";
+import icon192MaskablePng from "./icons/icon-192-maskable.png";
+import icon512Png from "./icons/icon-512.png";
+import icon512MaskablePng from "./icons/icon-512-maskable.png";
+import appleTouchIconPng from "./icons/apple-touch-icon.png";
+
 // Social share preview (1200x630 PNG served at /og.png) and coffee QR card.
 import ogPng from "./og.png";
 import coffeeQrPng from "./coffee-qr.png";
@@ -1297,13 +1322,14 @@ var COMMON_SECURITY_HEADERS = {
   "X-Permitted-Cross-Domain-Policies": "none",
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
 };
-var PAGE_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: https:; font-src 'self' https://fonts.gstatic.com; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
+var PAGE_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 var API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 var COMMON_SECURITY_HEADER_ENTRIES = Object.entries(COMMON_SECURITY_HEADERS);
 function applySecurityHeaders(headers, path, method) {
   for (const [name, value] of COMMON_SECURITY_HEADER_ENTRIES) headers.set(name, value);
   const contentType = headers.get("Content-Type") || "";
-  headers.set("Content-Security-Policy", /^text\/html\b/i.test(contentType) ? PAGE_CSP : API_CSP);
+  const swPolicy = "default-src 'self'; script-src 'self'; connect-src 'self'";
+  headers.set("Content-Security-Policy", /^text\/html\b/i.test(contentType) ? PAGE_CSP : path === "/sw.js" ? swPolicy : API_CSP);
   const isV1 = path === "/v1" || path.startsWith("/v1/");
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
   const isUserPage = path === "/checkkey" || path === "/checkkey/" || path === "/chat" || path === "/chat/";
@@ -1383,11 +1409,81 @@ async function serveTextAsset(c, body, contentType, cacheControl) {
   return servePreparedText(c, prepareTextAsset(body), contentType, cacheControl);
 }
 __name(serveTextAsset, "serveTextAsset");
+function bytesEtag(bytes) {
+  return crypto.subtle.digest("SHA-256", bytes).then((buf) => `"${hex(buf).slice(0, 32)}"`);
+}
+__name(bytesEtag, "bytesEtag");
+function binaryAsset(buffer) {
+  const bytes = buffer instanceof Uint8Array ? buffer : new Uint8Array(buffer);
+  return { bytes, etag: bytesEtag(bytes) };
+}
+__name(binaryAsset, "binaryAsset");
+var FONT_ASSETS = {
+  "inter-latin.woff2": binaryAsset(interLatinWoff),
+  "inter-latin-ext.woff2": binaryAsset(interLatinExtWoff),
+  "jetbrains-mono-latin.woff2": binaryAsset(jetbrainsMonoLatinWoff),
+  "jetbrains-mono-latin-ext.woff2": binaryAsset(jetbrainsMonoLatinExtWoff),
+  "noto-sans-khmer-khmer.woff2": binaryAsset(notoSansKhmerKhmerWoff)
+};
+var ICON_ASSETS = {
+  "icon-192.png": binaryAsset(icon192Png),
+  "icon-192-maskable.png": binaryAsset(icon192MaskablePng),
+  "icon-512.png": binaryAsset(icon512Png),
+  "icon-512-maskable.png": binaryAsset(icon512MaskablePng),
+  "apple-touch-icon.png": binaryAsset(appleTouchIconPng)
+};
+var SITE_TEXT_ASSETS = [
+  threeModuleJs,
+  bg3dJs,
+  fontsCss,
+  landingCss,
+  landingJs,
+  checkkeyCss,
+  checkkeyJs,
+  chatCss,
+  chatJs,
+  dashboardCss,
+  dashboardJs,
+  cursorJs,
+  pwaJs,
+  manifestWebmanifest
+];
+var SITE_TEXT_ROUTES = {
+  "/assets/landing.css": [landingCss, "text/css; charset=UTF-8"],
+  "/assets/landing.js": [landingJs, "text/javascript; charset=UTF-8"],
+  "/assets/checkkey.css": [checkkeyCss, "text/css; charset=UTF-8"],
+  "/assets/checkkey.js": [checkkeyJs, "text/javascript; charset=UTF-8"],
+  "/assets/chat.css": [chatCss, "text/css; charset=UTF-8"],
+  "/assets/chat.js": [chatJs, "text/javascript; charset=UTF-8"],
+  "/assets/dashboard.css": [dashboardCss, "text/css; charset=UTF-8"],
+  "/assets/dashboard.js": [dashboardJs, "text/javascript; charset=UTF-8"],
+  "/assets/cursor.js": [cursorJs, "text/javascript; charset=UTF-8"],
+  "/assets/pwa.js": [pwaJs, "text/javascript; charset=UTF-8"]
+};
+var fontsCssAssetPromise = null;
+function fontsCssAsset() {
+  if (!fontsCssAssetPromise) fontsCssAssetPromise = staticAssetVersion().then((version) => prepareTextAsset(fontsCss.split("__SITE_ASSET_V__").join(version)));
+  return fontsCssAssetPromise;
+}
+__name(fontsCssAsset, "fontsCssAsset");
+var manifestAssetPromise = null;
+function manifestAsset() {
+  if (!manifestAssetPromise) manifestAssetPromise = staticAssetVersion().then((version) => prepareTextAsset(manifestWebmanifest.split("__SITE_ASSET_V__").join(version)));
+  return manifestAssetPromise;
+}
+__name(manifestAsset, "manifestAsset");
 var docsPageAssetPromise = null;
 var staticAssetVersionPromise = null;
 function staticAssetVersion() {
   if (!staticAssetVersionPromise) {
-    staticAssetVersionPromise = Promise.all([pageEtag(threeModuleJs), pageEtag(bg3dJs)]).then(([threeEtag, bgEtag]) => `${threeEtag.slice(1, 9)}-${bgEtag.slice(1, 9)}`);
+    staticAssetVersionPromise = Promise.all([
+      ...SITE_TEXT_ASSETS.map((text) => pageEtag(text)),
+      ...Object.values(FONT_ASSETS).map((asset) => asset.etag),
+      ...Object.values(ICON_ASSETS).map((asset) => asset.etag)
+    ]).then(async (parts) => {
+      const digest = await crypto.subtle.digest("SHA-256", encoder.encode(parts.join("|")));
+      return hex(digest).slice(0, 16);
+    });
   }
   return staticAssetVersionPromise;
 }
@@ -1396,7 +1492,7 @@ var versionedPagePromises = /* @__PURE__ */ new Map();
 function versionedPageAsset(html) {
   let pending = versionedPagePromises.get(html);
   if (!pending) {
-    pending = staticAssetVersion().then((version) => prepareTextAsset(html.split("__BG3D_ASSET_V__").join(version)));
+    pending = staticAssetVersion().then((version) => prepareTextAsset(html.split("__SITE_ASSET_V__").join(version).split("__BG3D_ASSET_V__").join(version)));
     versionedPagePromises.set(html, pending);
   }
   return pending;
@@ -1408,7 +1504,7 @@ async function serveVersionedHtml(c, html, cacheControl) {
 __name(serveVersionedHtml, "serveVersionedHtml");
 function docsPageAsset() {
   if (!docsPageAssetPromise) {
-    docsPageAssetPromise = Promise.all([docsAssetVersion(), staticAssetVersion()]).then(([version, bgVersion]) => prepareTextAsset(docsHtml.split("__DOCS_ASSET_V__").join(version).split("__BG3D_ASSET_V__").join(bgVersion)));
+    docsPageAssetPromise = Promise.all([docsAssetVersion(), staticAssetVersion()]).then(([version, siteVersion]) => prepareTextAsset(docsHtml.split("__DOCS_ASSET_V__").join(version).split("__SITE_ASSET_V__").join(siteVersion).split("__BG3D_ASSET_V__").join(siteVersion)));
   }
   return docsPageAssetPromise;
 }
@@ -4191,6 +4287,41 @@ app.get("/bg3d.js", async (c) => {
   const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
   return serveTextAsset(c, bg3dJs, "text/javascript; charset=UTF-8", cache);
 });
+async function serveBinaryAsset(c, asset, contentType, cacheControl) {
+  const etag = await asset.etag;
+  const headers = { "Content-Type": contentType, "ETag": etag, "Cache-Control": cacheControl };
+  if (etagMatches(c.req.header("If-None-Match"), etag)) return new Response(null, { status: 304, headers });
+  return new Response(asset.bytes, { status: 200, headers });
+}
+__name(serveBinaryAsset, "serveBinaryAsset");
+app.get("/fonts.css", async (c) => {
+  const version = await staticAssetVersion();
+  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+  return servePreparedText(c, await fontsCssAsset(), "text/css; charset=UTF-8", cache);
+});
+app.get("/fonts/*", async (c) => {
+  const asset = FONT_ASSETS[c.req.path.slice("/fonts/".length)];
+  if (!asset) return c.notFound();
+  const version = await staticAssetVersion();
+  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+  return serveBinaryAsset(c, asset, "font/woff2", cache);
+});
+app.get("/assets/*", async (c) => {
+  const route = SITE_TEXT_ROUTES[c.req.path];
+  if (!route) return c.notFound();
+  const version = await staticAssetVersion();
+  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+  return serveTextAsset(c, route[0], route[1], cache);
+});
+app.get("/icons/*", async (c) => {
+  const asset = ICON_ASSETS[c.req.path.slice("/icons/".length)];
+  if (!asset) return c.notFound();
+  const version = await staticAssetVersion();
+  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
+  return serveBinaryAsset(c, asset, "image/png", cache);
+});
+app.get("/manifest.webmanifest", async (c) => servePreparedText(c, await manifestAsset(), "application/manifest+json; charset=UTF-8", DOCS_ASSET_CACHE_SHORT));
+app.get("/sw.js", (c) => serveTextAsset(c, swJs, "text/javascript; charset=UTF-8", "no-cache"));
 app.get("/docs", async (c) => {
   return servePreparedText(c, await docsPageAsset(), "text/html; charset=UTF-8", PAGE_CACHE_PUBLIC);
 });

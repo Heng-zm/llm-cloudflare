@@ -21,14 +21,19 @@
 <meta name="twitter:description" content="Base URL, quick start, endpoint reference, streaming, errors, rate limits, privacy, and CLI setup guides for the LLM Gateway.">
 <meta name="twitter:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LLM Gateway">
+<link rel="apple-touch-icon" href="/icons/apple-touch-icon.png?v=__SITE_ASSET_V__">
 <link rel="stylesheet" href="/docs.css?v=__DOCS_ASSET_V__">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap" onload="this.onload=null;this.rel='stylesheet'">
-<noscript><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;700&family=Noto+Sans+Khmer:wght@400;600;700&display=swap"></noscript>
-<script>(function(){try{var c=navigator.connection||navigator.webkitConnection||navigator.mozConnection;if(c&&(c.saveData||c.effectiveType==='slow-2g'||c.effectiveType==='2g'))return;var l=document.createElement('link');l.rel='modulepreload';l.href='/vendor/three.module.min.js?v=__BG3D_ASSET_V__';l.setAttribute('fetchpriority','low');document.head.appendChild(l);}catch(e){}})();</script>
+<link rel="preload" href="/fonts/inter-latin.woff2?v=__SITE_ASSET_V__" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/fonts.css?v=__SITE_ASSET_V__">
+<script>(function(){try{var c=navigator.connection||navigator.webkitConnection||navigator.mozConnection;if(c&&(c.saveData||c.effectiveType==='slow-2g'||c.effectiveType==='2g'))return;var l=document.createElement('link');l.rel='modulepreload';l.href='/vendor/three.module.min.js?v=__SITE_ASSET_V__';l.setAttribute('fetchpriority','low');document.head.appendChild(l);}catch(e){}})();</script>
 </head>
 <body>
+<a class="skip-link" href="#main">Skip to content</a>
 <div class="bg-aurora" aria-hidden="true"></div>
 <div class="bg-dots" aria-hidden="true"></div>
 <div class="bg-rocket" aria-hidden="true"><svg viewBox="0 0 120 160" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bgRocketGrad" x1="18" y1="10" x2="102" y2="150" gradientUnits="userSpaceOnUse"><stop stop-color="#b9afff"/><stop offset="1" stop-color="#67e8f9"/></linearGradient></defs><path d="M60 8c16 18 24 40 24 66 0 14-3 27-9 38H45c-6-11-9-24-9-38 0-26 8-48 24-66Z" fill="rgba(139,124,255,.08)" stroke="url(#bgRocketGrad)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="62" r="11" stroke="url(#bgRocketGrad)" stroke-width="2.4"/><path d="M45 92 29 122l16-9M75 92l16 30-16-9" stroke="url(#bgRocketGrad)" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 116c2 12 2 22 10 34 8-12 8-22 10-34" stroke="#b9afff" stroke-width="2.2" stroke-linejoin="round"/><path d="M54 128c4 6 8 6 12 0" stroke="#67e8f9" stroke-width="2"/></svg></div>
@@ -68,7 +73,7 @@
     </button>
     <div class="side-panel" id="side-panel">
       <div class="side-filter">
-        <input id="doc-filter" type="search" placeholder="Filter sections…" data-i18n-ph="side.filter" aria-label="Filter documentation sections" autocomplete="off" spellcheck="false">
+        <input id="doc-filter" type="search" aria-keyshortcuts="/" placeholder="Filter sections…" data-i18n-ph="side.filter" aria-label="Filter documentation sections" autocomplete="off" spellcheck="false">
         <button type="button" class="side-filter-clear" id="doc-filter-clear" aria-label="Clear section filter" hidden>&times;</button>
       </div>
       <nav class="side" aria-label="Documentation sections">
@@ -97,7 +102,8 @@
     </div>
   </aside>
 
-  <main>
+  <div class="docs-col">
+    <main id="main" tabindex="-1">
     <section id="overview">
       <h2 data-i18n="sec.overview">Overview</h2>
       <p class="lead"><span id="type-lead" data-typewriter="OpenAI-compatible chat completions gateway for any SDK, app, or agent." data-i18n-html="lead.overview">OpenAI-compatible chat completions gateway for any SDK, app, or agent.</span></p>
@@ -684,7 +690,8 @@ agy</code></pre>
         <li>To return to account sign-in, remove <code>modelProvider</code> from the settings file and restart <code>agy</code>. In PowerShell use <code>$env:GEMINI_API_KEY</code> and <code>$env:GOOGLE_GEMINI_BASE_URL</code>.</li>
       </ol>
     </section>
-    <footer>
+  </main>
+  <footer>
       <span>LLM Gateway · API Docs</span>
       <a class="coffee-qr" href="https://pay.ababank.com/oRF8/k45zos8k" target="_blank" rel="noopener noreferrer" aria-label="Buy me a coffee - scan the KHQR with any banking app">
         <img class="coffee-qr-img" src="/coffee-qr.png" width="360" height="493" loading="lazy" decoding="async" alt="KHQR payment QR for KIMHENG CHUO - scan to buy me a coffee">
@@ -692,13 +699,14 @@ agy</code></pre>
       </a>
       <span><a href="/" data-i18n="nav.home">Home</a> &middot; <a href="/chat">Chat Agent</a> &middot; <a href="/checkkey" data-i18n="ft.checkkey">Check key</a> &middot; <a href="/health" data-i18n="ft.health">Health</a></span>
     </footer>
-    </main>
+  </div>
 </div>
 
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 <script src="/docs.client.js?v=__DOCS_ASSET_V__" defer></script>
 <span class="cursor-dot" aria-hidden="true"></span>
 <span class="cursor-ring" aria-hidden="true"></span>
-<script src="/bg3d.js?v=__BG3D_ASSET_V__" defer></script>
+<script src="/assets/pwa.js?v=__SITE_ASSET_V__" defer></script>
+<script src="/bg3d.js?v=__SITE_ASSET_V__" defer></script>
 </body>
 </html>

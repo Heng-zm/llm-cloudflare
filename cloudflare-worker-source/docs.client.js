@@ -479,6 +479,22 @@
         filterInput.focus();
       });
     }
+    // Keyboard shortcuts: "/" focuses the section filter, Esc clears it.
+    document.addEventListener('keydown', function(ev){
+      if(ev.defaultPrevented || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+      var target = ev.target || {};
+      var tag = String(target.tagName || '').toLowerCase();
+      var editable = tag === 'input' || tag === 'textarea' || tag === 'select' || target.isContentEditable;
+      if(ev.key === '/' && !editable){
+        ev.preventDefault();
+        if(sideIsMobile() && sideWrap && sideToggle && !sideWrap.classList.contains('open')) setSideOpen(true);
+        filterInput.focus();
+        filterInput.select();
+      } else if(ev.key === 'Escape' && filterInput.value && !editable){
+        filterInput.value = '';
+        applyFilter();
+      }
+    });
   }
 
   // Highlight the section currently in view in the sidebar.

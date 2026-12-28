@@ -58,10 +58,10 @@ crons = ["17 3 * * *"]
 
 [[rules]]
 type = "Text"
-globs = ["**/*.html", "**/docs.css", "**/docs.client.js", "**/three.module.min.js", "**/bg3d.js"]
+globs = ["**/*.html", "**/docs.css", "**/docs.client.js", "**/three.module.min.js", "**/bg3d.js", "**/fonts.css", "**/sw.js", "**/manifest.webmanifest", "**/assets/*.css", "**/assets/*.js"]
 fallthrough = true
 
 [[rules]]
 type = "Data"
-globs = ["**/*.png"]
+globs = ["**/*.png", "**/*.woff2"]
 fallthrough = true
