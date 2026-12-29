@@ -68,6 +68,7 @@
 .clawd-widget .clawd-eyes{
   transform-box:fill-box;
   transform-origin:center;
+  translate:var(--clawd-eye-x,0px) var(--clawd-eye-y,0px);
   animation:clawdBlink 5.2s ease-in-out infinite;
 }
 .clawd-widget .clawd-arm--r{
@@ -86,6 +87,13 @@
   animation:clawdTwinkle 2.8s ease-in-out infinite;
 }
 .clawd-widget .clawd-spark--2{animation-delay:.9s}
+/* Hover: excited wave + faster sparkle/aura, livelier bob */
+.clawd-widget:hover .clawd-svg{animation-duration:2.4s}
+.clawd-widget:hover .clawd-arm--r{animation:clawdWaveFast .9s ease-in-out infinite}
+.clawd-widget:hover .clawd-spark{animation-duration:1.5s}
+.clawd-widget:hover .clawd-spark--2{animation-delay:.15s}
+.clawd-widget:hover .clawd-aura{animation-duration:2.6s}
+.clawd-widget.is-celebrating .clawd-eyes{animation:clawdHappy .72s ease-in-out}
 
 /* Speech bubble */
 .clawd-bubble{
@@ -190,7 +198,9 @@
 /* Per-pose body motion (whole SVG element only — cheap to composite) */
 .clawd--cheer .clawd-svg{animation-name:clawdHop;animation-duration:1.9s}
 .clawd--sleepy .clawd-svg{animation-name:clawdSleep;animation-duration:4.6s}
-/* Offscreen decor is paused by the IntersectionObserver in clawd.js */
+/* Offscreen decor is paused by the IntersectionObserver in clawd.js.
+   --clawd-play inherits into the <use> shadow tree so inner animations pause too. */
+.clawd-paused{--clawd-play:paused}
 .clawd-paused .clawd-svg{animation-play-state:paused}
 
 /* Kicker headers */
@@ -327,6 +337,16 @@
   93%{transform:scaleY(.12)}
   96%{transform:scaleY(1)}
 }
+@keyframes clawdWaveFast{
+  0%,100%{transform:rotate(-6deg)}
+  30%{transform:rotate(-34deg)}
+  55%{transform:rotate(-10deg)}
+  78%{transform:rotate(-30deg)}
+}
+@keyframes clawdHappy{
+  0%,100%{transform:scale(1)}
+  50%{transform:scale(1.07,.92)}
+}
 @keyframes clawdWave{
   0%,100%{transform:rotate(-4deg)}
   35%{transform:rotate(-28deg)}
@@ -411,6 +431,7 @@
   }
 }
 @media(prefers-reduced-motion:reduce){
+  .clawd-decor{--clawd-play:paused}
   .clawd-aura,
   .clawd-widget .clawd-svg,
   .clawd-shadow,
