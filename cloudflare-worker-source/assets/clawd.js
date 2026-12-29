@@ -22,12 +22,22 @@
   var CLAWD_BODY = '#d97757', CLAWD_ARM = '#c96647', CLAWD_FOOT = '#b8593c', CLAWD_LINE = '#a94d32';
 
   /* Inner markup for one Clawd pose (no outer <svg>, flat solid fills). */
+  function sparkPaths(variant){
+    if(variant === 'cheer'){
+      /* Raised arms leave the top corners free, so the sparkles sit above the head. */
+      return '<path class="clawd-spark" d="M70 1 l3.2 7.6 7.8 1.2 -5.6 5.4 1.3 7.8 -6.7-3.8 -6.7 3.8 1.3-7.8 -5.6-5.4 7.8-1.2z" fill="#ffd9a8"/>'
+        + '<path class="clawd-spark clawd-spark--2" d="M99 10 l2 4.8 5 .8 -3.6 3.4 .8 5 -4.2-2.4 -4.2 2.4 .8-5 -3.6-3.4 5-.8z" fill="#ffc48f"/>';
+    }
+    return '<path class="clawd-spark" d="M120 18 l3.2 7.6 7.8 1.2 -5.6 5.4 1.3 7.8 -6.7-3.8 -6.7 3.8 1.3-7.8 -5.6-5.4 7.8-1.2z" fill="#ffd9a8"/>'
+      + '<path class="clawd-spark clawd-spark--2" d="M20 24 l2 4.8 5 .8 -3.6 3.4 .8 5 -4.2-2.4 -4.2 2.4 .8-5 -3.6-3.4 5-.8z" fill="#ffc48f"/>';
+  }
   function clawdMarkup(variant){
     var arms;
     if(variant === 'cheer'){
+      /* Raised arms overlap the shoulders so they stay attached while they swing. */
       arms = ''
-        + '<g class="clawd-arm clawd-arm--l clawd-arm--up"><rect x="2" y="18" width="20" height="34" rx="10" fill="' + CLAWD_ARM + '" stroke="' + CLAWD_LINE + '" stroke-width="2.5"/></g>'
-        + '<g class="clawd-arm clawd-arm--r clawd-arm--up"><rect x="118" y="18" width="20" height="34" rx="10" fill="' + CLAWD_ARM + '" stroke="' + CLAWD_LINE + '" stroke-width="2.5"/></g>';
+        + '<g class="clawd-arm clawd-arm--l clawd-arm--up"><rect x="16" y="22" width="20" height="42" rx="10" fill="' + CLAWD_ARM + '" stroke="' + CLAWD_LINE + '" stroke-width="2.5"/></g>'
+        + '<g class="clawd-arm clawd-arm--r clawd-arm--up"><rect x="104" y="22" width="20" height="42" rx="10" fill="' + CLAWD_ARM + '" stroke="' + CLAWD_LINE + '" stroke-width="2.5"/></g>';
     } else {
       arms = ''
         + '<g class="clawd-arm clawd-arm--l"><rect x="8" y="56" width="20" height="34" rx="10" fill="' + CLAWD_ARM + '" stroke="' + CLAWD_LINE + '" stroke-width="2.5"/></g>'
@@ -77,14 +87,13 @@
       + '<rect x="74" y="102" width="16" height="21" rx="8" fill="' + CLAWD_FOOT + '"/>'
       + '<rect x="94" y="99" width="16" height="24" rx="8" fill="' + CLAWD_FOOT + '"/>'
       + arms
-      + '<path d="M28 44 H46 V34 H94 V44 H112 Q122 44 122 54 V92 Q122 108 106 108 H34 Q18 108 18 92 V54 Q18 44 28 44 Z" fill="' + CLAWD_BODY + '" stroke="' + CLAWD_LINE + '" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M28 44 H44 Q46 33 50 33 H90 Q94 33 96 44 H112 Q122 44 122 54 V92 Q122 108 106 108 H34 Q18 108 18 92 V54 Q18 44 28 44 Z" fill="' + CLAWD_BODY + '" stroke="' + CLAWD_LINE + '" stroke-width="3" stroke-linejoin="round"/>'
       + eyes
       + '<ellipse cx="38" cy="91" rx="8" ry="4.5" fill="#ff9f87" opacity=".55"/>'
       + '<ellipse cx="102" cy="91" rx="8" ry="4.5" fill="#ff9f87" opacity=".55"/>'
       + mouth
       + '</g>'
-      + '<path class="clawd-spark" d="M120 18 l3.2 7.6 7.8 1.2 -5.6 5.4 1.3 7.8 -6.7-3.8 -6.7 3.8 1.3-7.8 -5.6-5.4 7.8-1.2z" fill="#ffd9a8"/>'
-      + '<path class="clawd-spark clawd-spark--2" d="M20 24 l2 4.8 5 .8 -3.6 3.4 .8 5 -4.2-2.4 -4.2 2.4 .8-5 -3.6-3.4 5-.8z" fill="#ffc48f"/>'
+      + sparkPaths(variant)
       + extra;
   }
 
@@ -97,18 +106,19 @@
 
   /* Per-part animations for <use> clones. A <style> inside each <symbol> is
      cloned into the shadow tree, so decor keeps blink/wave/twinkle/Zzz while
-     still sharing the sprite. --clawd-play pauses offscreen copies and
-     --clawd-delay staggers each mascot. */
-  var DECOR_KEYFRAMES = ''
-    + '@keyframes clawdShadow{0%,100%{transform:scaleX(1);opacity:.52}50%{transform:scaleX(.84);opacity:.32}}'
-    + '@keyframes clawdBlink{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.12)}96%{transform:scaleY(1)}}'
-    + '@keyframes clawdSway{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-5deg)}}'
-    + '@keyframes clawdWave{0%,100%{transform:rotate(-4deg)}35%{transform:rotate(-28deg)}60%{transform:rotate(-12deg)}80%{transform:rotate(-24deg)}}'
-    + '@keyframes clawdTwinkle{0%,100%{opacity:.35;transform:scale(.82) rotate(0deg)}50%{opacity:1;transform:scale(1.14) rotate(12deg)}}'
-    + '@keyframes clawdZzz{0%,100%{opacity:.2;transform:translate(0,2px)}50%{opacity:.95;transform:translate(3px,-4px)}}'
-    + '@keyframes clawdCheerL{0%,100%{transform:rotate(6deg)}50%{transform:rotate(20deg)}}'
-    + '@keyframes clawdCheerR{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(-20deg)}}'
-    + '@keyframes clawdHappy{0%,100%{transform:scale(1)}50%{transform:scale(1.07,.92)}}';
+     still sharing the sprite. Only the keyframes a pose uses are embedded.
+     --clawd-play pauses offscreen copies and --clawd-delay staggers each mascot. */
+  var KF = {
+    shadow: '@keyframes clawdShadow{0%,100%{transform:scaleX(1);opacity:.52}50%{transform:scaleX(.84);opacity:.32}}',
+    blink: '@keyframes clawdBlink{0%,90%,100%{transform:scaleY(1)}93%{transform:scaleY(.12)}96%{transform:scaleY(1)}}',
+    sway: '@keyframes clawdSway{0%,100%{transform:rotate(3deg)}50%{transform:rotate(-5deg)}}',
+    wave: '@keyframes clawdWave{0%,100%{transform:rotate(-4deg)}35%{transform:rotate(-28deg)}60%{transform:rotate(-12deg)}80%{transform:rotate(-24deg)}}',
+    twinkle: '@keyframes clawdTwinkle{0%,100%{opacity:.35;transform:scale(.82) rotate(0deg)}50%{opacity:1;transform:scale(1.14) rotate(12deg)}}',
+    zzz: '@keyframes clawdZzz{0%,100%{opacity:.2;transform:translate(0,2px)}50%{opacity:.95;transform:translate(3px,-4px)}}',
+    cheerL: '@keyframes clawdCheerL{0%,100%{transform:rotate(-6deg)}50%{transform:rotate(-22deg)}}',
+    cheerR: '@keyframes clawdCheerR{0%,100%{transform:rotate(6deg)}50%{transform:rotate(22deg)}}',
+    happy: '@keyframes clawdHappy{0%,100%{transform:scale(1)}50%{transform:scale(1.07,.92)}}'
+  };
   var DECOR_BASE_CSS = ''
     + '.clawd-shadow{fill:rgba(0,0,0,.42);transform-box:fill-box;transform-origin:center;animation:clawdShadow 3.8s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}'
     + '.clawd-eyes{transform-box:fill-box;transform-origin:center;animation:clawdBlink 5.4s ease-in-out infinite;animation-delay:calc(var(--clawd-delay,0s) + .5s);animation-play-state:var(--clawd-play,running)}'
@@ -117,24 +127,29 @@
     + '.clawd-spark{transform-box:fill-box;transform-origin:center;animation:clawdTwinkle 2.8s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}'
     + '.clawd-spark--2{animation-delay:calc(var(--clawd-delay,0s) + .9s)}';
   var DECOR_VARIANT_CSS = {
-    classic: '',
-    wink: '.clawd-eyes{animation-duration:6.8s}',
-    sleepy: '.clawd-eyes{animation:none}.clawd-arm--r{animation-duration:4.8s}.clawd-arm--l{animation-duration:5.6s}'
-      + '.clawd-zzz{transform-box:fill-box;transform-origin:0 100%;animation:clawdZzz 3.8s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}',
-    cheer: '.clawd-eyes{animation:clawdHappy 4.2s ease-in-out infinite;animation-delay:calc(var(--clawd-delay,0s) + .5s);animation-play-state:var(--clawd-play,running)}'
-      + '.clawd-arm--up{transform-box:fill-box;transform-origin:50% 100%}'
-      + '.clawd-arm--l.clawd-arm--up{animation:clawdCheerL 1.15s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}'
-      + '.clawd-arm--r.clawd-arm--up{animation:clawdCheerR 1.15s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}'
+    classic: { keys: ['shadow', 'blink', 'sway', 'wave', 'twinkle'], css: '' },
+    wink: { keys: ['shadow', 'blink', 'sway', 'wave', 'twinkle'], css: '.clawd-eyes{animation-duration:6.8s}' },
+    sleepy: { keys: ['shadow', 'sway', 'wave', 'twinkle', 'zzz'], css: '.clawd-eyes{animation:none}.clawd-arm--r{animation-duration:4.8s}.clawd-arm--l{animation-duration:5.6s}'
+      + '.clawd-zzz{transform-box:fill-box;transform-origin:0 100%;animation:clawdZzz 3.8s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}' },
+    cheer: { keys: ['shadow', 'twinkle', 'happy', 'cheerL', 'cheerR'], css: '.clawd-eyes{animation:clawdHappy 4.2s ease-in-out infinite;animation-delay:calc(var(--clawd-delay,0s) + .5s);animation-play-state:var(--clawd-play,running)}'
+      + '.clawd-arm--up{transform-box:fill-box}'
+      + '.clawd-arm--l.clawd-arm--up{transform-origin:88% 100%;animation:clawdCheerL 1.15s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}'
+      + '.clawd-arm--r.clawd-arm--up{transform-origin:12% 100%;animation:clawdCheerR 1.15s ease-in-out infinite;animation-delay:var(--clawd-delay,0s);animation-play-state:var(--clawd-play,running)}' }
   };
+  function symbolCss(variant){
+    var def = DECOR_VARIANT_CSS[variant] || DECOR_VARIANT_CSS.classic;
+    var css = '';
+    for(var i = 0; i < def.keys.length; i++) css += KF[def.keys[i]];
+    return css + DECOR_BASE_CSS + def.css;
+  }
 
   /* One shared sprite: 4 animated flat symbols for every decor Clawd. */
   function ensureSprite(){
     if(document.getElementById('clawd-sprite')) return;
     var symbols = '';
     VARIANTS.forEach(function(v){
-      var css = DECOR_KEYFRAMES + DECOR_BASE_CSS + (DECOR_VARIANT_CSS[v] || '');
       symbols += '<symbol id="clawd-sym-' + v + '" viewBox="0 0 140 146">'
-        + '<style>' + css + '</style>' + clawdMarkup(v) + '</symbol>';
+        + '<style>' + symbolCss(v) + '</style>' + clawdMarkup(v) + '</symbol>';
     });
     var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
     svg.setAttribute('id', 'clawd-sprite');
@@ -159,6 +174,11 @@
       }
     }, { rootMargin: '80px 0px' });
   }
+  function observeDecor(el){
+    if(!el || el.__clawdObserved) return;
+    el.__clawdObserved = true;
+    if(visibilityObserver) visibilityObserver.observe(el);
+  }
 
   /* ---------- Decorative Clawd clan ---------- */
   function qs(sel, root){ return (root || document).querySelector(sel); }
@@ -174,7 +194,7 @@
     if(opts.delay) el.style.setProperty('--clawd-delay', opts.delay + 's');
     if(opts.flip) el.style.setProperty('--clawd-flip', '-1');
     el.innerHTML = decorSvg(variant);
-    if(visibilityObserver) visibilityObserver.observe(el);
+    observeDecor(el);
     return el;
   }
 
@@ -222,13 +242,14 @@
     }
 
     if(page === 'chat'){
-      var empty = qs('.chat-empty');
-      if(empty && !qs('[data-crew="chat-lead"]', empty)){
+      // Both panes (single view and split view) get their own crew.
+      qsa('.chat-empty').forEach(function(empty){
+        if(qs('[data-crew="chat-lead"]', empty)) return;
         var lead = crewNode([['wink', 46], ['cheer', 90], ['sleepy', 46]], 'chat-lead');
         lead.className += ' clawd-crew--chat-lead';
         var first = qs('.chat-empty-icon', empty);
         if(first) empty.insertBefore(lead, first); else empty.appendChild(lead);
-      }
+      });
     }
 
     if(page === 'docs'){
@@ -391,13 +412,18 @@
     btn.addEventListener('blur', function(){
       if(Date.now() >= holdUntil) hide();
     });
+    wrap.addEventListener('keydown', function(e){
+      if(e.key === 'Escape'){ holdUntil = 0; hide(); btn.blur(); }
+    });
 
     // Eyes follow the pointer (skipped for touch + reduced motion).
     try {
-      if(window.matchMedia && !window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-        var lookRaf = 0, lookX = 0, lookY = 0;
+      var reducedMotion = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+      if(!reducedMotion || !reducedMotion.matches){
+        var lookRaf = 0, lookX = 0, lookY = 0, lastEyeX = '0px', lastEyeY = '0px';
         var updateLook = function(){
           lookRaf = 0;
+          if(reducedMotion && reducedMotion.matches) return;
           var rect = wrap.getBoundingClientRect();
           if(!rect.width) return;
           var cx = rect.left + rect.width / 2;
@@ -405,15 +431,22 @@
           var dx = lookX - cx, dy = lookY - cy;
           var d = Math.sqrt(dx * dx + dy * dy) || 1;
           var m = Math.min(1, d / 260);
-          wrap.style.setProperty('--clawd-eye-x', ((dx / d) * 2.2 * m).toFixed(2) + 'px');
-          wrap.style.setProperty('--clawd-eye-y', ((dy / d) * 1.5 * m).toFixed(2) + 'px');
+          var ex = ((dx / d) * 2.2 * m).toFixed(2) + 'px';
+          var ey = ((dy / d) * 1.5 * m).toFixed(2) + 'px';
+          /* Only touch the CSS variables when the rounded gaze actually moves. */
+          if(ex === lastEyeX && ey === lastEyeY) return;
+          if(ex !== lastEyeX){ wrap.style.setProperty('--clawd-eye-x', ex); lastEyeX = ex; }
+          if(ey !== lastEyeY){ wrap.style.setProperty('--clawd-eye-y', ey); lastEyeY = ey; }
         };
         window.addEventListener('pointermove', function(e){
           if(e.pointerType && e.pointerType !== 'mouse') return;
+          if(reducedMotion && reducedMotion.matches) return;
           lookX = e.clientX; lookY = e.clientY;
           if(!lookRaf) lookRaf = requestAnimationFrame(updateLook);
         }, { passive: true });
         var resetLook = function(){
+          if(lastEyeX === '0px' && lastEyeY === '0px') return;
+          lastEyeX = '0px'; lastEyeY = '0px';
           wrap.style.setProperty('--clawd-eye-x', '0px');
           wrap.style.setProperty('--clawd-eye-y', '0px');
         };
@@ -433,8 +466,25 @@
     } catch(e){}
   }
 
+  /* Pause every animation while the tab is hidden. */
+  function syncTabPause(){
+    document.documentElement.classList.toggle('clawd-tab-hidden', !!document.hidden);
+  }
+
+  /* Re-attach decorative Clawds that were cloned in later (e.g. Chat pane B). */
+  function refresh(root){
+    qsa('.clawd-decor', root || document).forEach(function(el){
+      if(!el.__clawdObserved){
+        el.classList.remove('clawd-paused');
+        observeDecor(el);
+      }
+    });
+  }
+  window.Clawd = { refresh: refresh };
+
   function init(){
-    try { ensureSprite(); addDecor(); } catch(e){}
+    try { syncTabPause(); document.addEventListener('visibilitychange', syncTabPause); } catch(e){}
+    try { ensureSprite(); addDecor(); refresh(); } catch(e){}
     addWidget();
   }
 

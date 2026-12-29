@@ -3,10 +3,13 @@
    Performance notes:
    - Decorative Clawds are lightweight <use> instances of one shared SVG sprite
      (4 symbols) instead of duplicated inline SVG trees.
-   - Decor runs a single whole-SVG bob/hop/breathe animation (no per-part SVG
-     child animations); offscreen decor is paused via IntersectionObserver
-     (.clawd-paused). The single interactive widget keeps the full animation
-     set (blink, wave, twinkle, jump, hearts).
+   - Each symbol embeds only the keyframes its pose uses. Only whole-SVG
+     transform/opacity animates on the wrapper; offscreen decor pauses via
+     IntersectionObserver (.clawd-paused), and everything pauses while the tab
+     is hidden (.clawd-tab-hidden).
+   - The single interactive widget keeps the full inline SVG (eye tracking,
+     hover wave, jump, hearts) but only rewrites its gaze variables when the
+     rounded offset changes.
    - Transform/opacity only; fully disabled under prefers-reduced-motion.
    ========================================================================== */
 
@@ -24,13 +27,13 @@
 .clawd-aura{
   position:absolute;
   left:50%;
-  bottom:-16px;
-  width:116px;
-  height:116px;
-  margin-left:-58px;
+  bottom:-8px;
+  width:104px;
+  height:104px;
+  margin-left:-52px;
   border-radius:50%;
   pointer-events:none;
-  background:rgba(217,119,87,.14);
+  background:rgba(217,119,87,.10);
   animation:clawdAura 4.4s ease-in-out infinite;
 }
 .clawd-btn{
@@ -140,7 +143,6 @@
   line-height:1;
   color:#ff9f87;
   opacity:0;
-  text-shadow:0 0 10px rgba(255,159,135,.55);
   transform:translate(-50%,0) scale(.5);
   will-change:transform,opacity;
 }
@@ -159,8 +161,9 @@
   animation:clawdAuraPop .72s ease-out;
 }
 .clawd-widget.is-celebrating .clawd-arm--r{
+  animation:none;
   transform:rotate(-34deg);
-  transition:transform .2s ease;
+  transition:transform .18s ease;
 }
 
 /* ===== Decorative clan ===== */
@@ -201,6 +204,16 @@
    --clawd-play inherits into the <use> shadow tree so inner animations pause too. */
 .clawd-paused{--clawd-play:paused}
 .clawd-paused .clawd-svg{animation-play-state:paused}
+/* Hidden tab: pause the widget and every decor copy too. */
+.clawd-tab-hidden .clawd-decor{--clawd-play:paused}
+.clawd-tab-hidden .clawd-decor .clawd-svg{animation-play-state:paused}
+.clawd-tab-hidden .clawd-widget .clawd-svg,
+.clawd-tab-hidden .clawd-widget .clawd-shadow,
+.clawd-tab-hidden .clawd-widget .clawd-eyes,
+.clawd-tab-hidden .clawd-widget .clawd-arm--l,
+.clawd-tab-hidden .clawd-widget .clawd-arm--r,
+.clawd-tab-hidden .clawd-widget .clawd-spark,
+.clawd-tab-hidden .clawd-aura{animation-play-state:paused}
 
 /* Kicker headers */
 .clawd-decor--kicker{
@@ -419,7 +432,7 @@
     height:72px;
   }
   .clawd-btn{width:68px;height:72px}
-  .clawd-aura{width:94px;height:94px;margin-left:-47px;bottom:-12px}
+  .clawd-aura{width:88px;height:88px;margin-left:-44px;bottom:-6px}
   .clawd-bubble{
     left:0;
     max-width:min(220px,calc(100vw - 40px));
@@ -440,6 +453,9 @@
   .clawd-decor,
   .clawd-decor .clawd-svg,
   .clawd-crew{animation:none!important}
-  .clawd-btn,.clawd-bubble{transition:none!important}
+  .clawd-btn,.clawd-bubble,.clawd-widget .clawd-arm--r{transition:none!important}
   .clawd-btn:hover,.clawd-btn:active{transform:none}
+}
+@media print{
+  .clawd-widget,.clawd-decor,.clawd-sprite{display:none!important}
 }

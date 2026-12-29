@@ -2172,6 +2172,7 @@
     var send = b.querySelector('[data-role="send-btn"]'); if(send) send.classList.remove('is-busy');
     var cnt = b.querySelector('[data-role="msg-count"]'); if(cnt){ cnt.textContent = '0 / 4000'; cnt.removeAttribute('data-state'); }
     a.parentNode.appendChild(b);
+    try { if(window.Clawd && window.Clawd.refresh) window.Clawd.refresh(b); } catch(e){}
     return b;
   }
   function initWorkspace(){
