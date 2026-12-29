@@ -4770,39 +4770,29 @@
     ctx.ph.infoEl.textContent = requestedModel ? 'model: ' + requestedModel : 'Waiting for the first token…';
     var reader = res.body.getReader();
     var decoder = new TextDecoder();
-    // Smooth reveal: the reply streams into a buffer, then paints at an even pace
-    // so tokens flow instead of arriving in bursts.
-    var revealPos = (ctx.continuationText || '').length, revealActive = false, revealDone = false;
+    // Low-latency streaming: paint chunks as they arrive, coalesced to one
+    // Markdown render per animation frame (no artificial reveal pacing).
+    var revealPos = (ctx.continuationText || '').length, streamRaf = 0, revealDone = false;
     function streamTarget(){ return (ctx.continuationText || '') + content; }
+    function paintStream(force){
+      if(ctx.seq !== requestSeq) return;
+      if(!ctx.ph.root.isConnected || !ctx.ph.textEl.classList.contains('is-streaming')) return;
+      if(!force && document.hidden) return;
+      var target = streamTarget();
+      if(revealPos === target.length) return;
+      revealPos = target.length;
+      updateAssistantStream(ctx, target, resolvedModel || requestedModel, usage, ctx.startedAt, toolList.length > 0);
+    }
     function scheduleStreamRender(){
-      if(revealActive) return;
-      revealActive = true;
-      setTimeout(function tick(){
-        if(ctx.seq !== requestSeq){ revealActive = false; return; }
-        if(!ctx.ph.root.isConnected || !ctx.ph.textEl.classList.contains('is-streaming')){ revealActive = false; return; }
-        var target = streamTarget();
-        // Background tabs skip repainting; the final reply is rendered once when it completes.
-        if(document.hidden){
-          if(revealDone){ revealPos = target.length; revealActive = false; return; }
-          setTimeout(tick, 200);
-          return;
-        }
-        // Re-rendering Markdown gets costlier as the reply grows, so pace long replies lower.
-        var delay = target.length > 6000 ? 48 : (target.length > 1800 ? 32 : 16);
-        if(revealPos < target.length){
-          var remaining = target.length - revealPos;
-          var frames = Math.max(4, Math.round(220 / delay));
-          var step = remaining > 320
-            ? Math.ceil(remaining / frames)
-            : Math.max(2, Math.ceil(remaining * (1 - Math.pow(0.76, delay / 16))));
-          revealPos = Math.min(target.length, revealPos + step);
-          updateAssistantStream(ctx, target.slice(0, revealPos), resolvedModel || requestedModel, usage, ctx.startedAt, toolList.length > 0);
-        } else if(revealDone){
-          revealActive = false;
-          return;
-        }
-        setTimeout(tick, delay);
-      }, 16);
+      if(streamRaf || revealDone) return;
+      streamRaf = requestAnimationFrame(function(){
+        streamRaf = 0;
+        paintStream(false);
+      });
+    }
+    function stopStreamRender(){
+      revealDone = true;
+      if(streamRaf){ cancelAnimationFrame(streamRaf); streamRaf = 0; }
     }
     function handleEvent(block){
       var payload = null;
@@ -4859,7 +4849,7 @@
       var stop = false;
       while(!stop){
         var chunk = await reader.read();
-        if(ctx.seq !== requestSeq){ try { await reader.cancel(); } catch(e){} return { cancelled: true }; }
+        if(ctx.seq !== requestSeq){ stopStreamRender(); try { await reader.cancel(); } catch(e){} return { cancelled: true }; }
         if(chunk.done){ buf += decoder.decode(); break; }
         /* Normalize only the new chunk (holding a trailing CR for the next chunk)
            so long streams stay linear instead of rescanning the whole buffer. */
@@ -4888,22 +4878,16 @@
       }
       if(!stop && buf.trim()) handleEvent(buf.replace(/\r\n?/g, '\n'));
     } catch(e){
+      stopStreamRender();
       if(ctx.seq !== requestSeq) return { cancelled: true };
       if(stopRequested || isAbortError(e)){
         return { stopped: true, content: content, model: resolvedModel || requestedModel, usage: usage, finishReason: finishReason, toolCalls: normalizeToolCalls(toolList.filter(Boolean)) };
       }
       return { error: { status: 502, data: { error: { message: 'The streaming reply was interrupted before it finished (provider stall, timeout, or dropped connection).', type: 'upstream_error', code: 'upstream_read_failed', hint: localHint(502, 'upstream_read_failed', '') } }, fallback: '', retry: true } };
     }
-    revealDone = true;
-    if(ctx.seq === requestSeq){
-      if(stopRequested){
-        revealPos = streamTarget().length;
-      } else {
-        var guardFrames = 0;
-        while(revealActive && revealPos < streamTarget().length && !stopRequested && guardFrames++ < 900){
-          await new Promise(function(r){ setTimeout(r, 16); });
-        }
-      }
+    stopStreamRender();
+    if(ctx.seq === requestSeq && !stopRequested && content && revealPos < streamTarget().length){
+      paintStream(true);
     }
     if(ctx.seq !== requestSeq) return { cancelled: true };
     var toolCalls = normalizeToolCalls(toolList.filter(Boolean));
