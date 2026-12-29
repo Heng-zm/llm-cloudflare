@@ -23,6 +23,7 @@ import ambientCss from "./assets/ambient.css";
 import motionCss from "./assets/motion.css";
 import footerCss from "./assets/footer.css";
 import cursorCss from "./assets/cursor.css";
+import clawdCss from "./assets/clawd.css";
 import landingCss from "./assets/landing.css";
 import landingJs from "./assets/landing.js";
 import checkkeyCss from "./assets/checkkey.css";
@@ -32,6 +33,7 @@ import chatJs from "./assets/chat.js";
 import dashboardCss from "./assets/dashboard.css";
 import dashboardJs from "./assets/dashboard.js";
 import cursorJs from "./assets/cursor.js";
+import clawdJs from "./assets/clawd.js";
 import pwaJs from "./assets/pwa.js";
 import swJs from "./sw.js";
 import manifestWebmanifest from "./manifest.webmanifest";
@@ -1439,6 +1441,7 @@ var SITE_TEXT_ASSETS = [
   motionCss,
   footerCss,
   cursorCss,
+  clawdCss,
   fontsCss,
   landingCss,
   landingJs,
@@ -1449,6 +1452,7 @@ var SITE_TEXT_ASSETS = [
   dashboardCss,
   dashboardJs,
   cursorJs,
+  clawdJs,
   pwaJs,
   manifestWebmanifest
 ];
@@ -1457,6 +1461,7 @@ var SITE_TEXT_ROUTES = {
   "/assets/motion.css": [motionCss, "text/css; charset=UTF-8"],
   "/assets/footer.css": [footerCss, "text/css; charset=UTF-8"],
   "/assets/cursor.css": [cursorCss, "text/css; charset=UTF-8"],
+  "/assets/clawd.css": [clawdCss, "text/css; charset=UTF-8"],
   "/assets/landing.css": [landingCss, "text/css; charset=UTF-8"],
   "/assets/landing.js": [landingJs, "text/javascript; charset=UTF-8"],
   "/assets/checkkey.css": [checkkeyCss, "text/css; charset=UTF-8"],
@@ -1466,6 +1471,7 @@ var SITE_TEXT_ROUTES = {
   "/assets/dashboard.css": [dashboardCss, "text/css; charset=UTF-8"],
   "/assets/dashboard.js": [dashboardJs, "text/javascript; charset=UTF-8"],
   "/assets/cursor.js": [cursorJs, "text/javascript; charset=UTF-8"],
+  "/assets/clawd.js": [clawdJs, "text/javascript; charset=UTF-8"],
   "/assets/pwa.js": [pwaJs, "text/javascript; charset=UTF-8"]
 };
 var fontsCssAssetPromise = null;

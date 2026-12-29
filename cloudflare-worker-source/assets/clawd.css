@@ -1,0 +1,242 @@
+/* ==========================================================================
+   Clawd — cute floating Claude mascot widget (shared across all pages)
+   - Pure transform/opacity keyframes: bob, blink, wave, twinkle, jump + hearts.
+   - Respects prefers-reduced-motion; hidden on cramped chat layouts.
+   ========================================================================== */
+
+.clawd-widget{
+  position:fixed;
+  left:18px;
+  bottom:calc(18px + env(safe-area-inset-bottom,0px));
+  z-index:85;
+  width:84px;
+  height:88px;
+  font-family:var(--sans,"Inter","Segoe UI",system-ui,sans-serif);
+  -webkit-tap-highlight-color:transparent;
+}
+.clawd-aura{
+  position:absolute;
+  left:50%;
+  bottom:-16px;
+  width:116px;
+  height:116px;
+  margin-left:-58px;
+  border-radius:50%;
+  pointer-events:none;
+  background:radial-gradient(circle,rgba(217,119,87,.24) 0%,rgba(217,119,87,.08) 42%,rgba(217,119,87,0) 70%);
+  animation:clawdAura 4.4s ease-in-out infinite;
+}
+.clawd-btn{
+  position:relative;
+  z-index:1;
+  display:block;
+  width:84px;
+  height:88px;
+  padding:0;
+  border:0;
+  border-radius:20px;
+  background:none;
+  cursor:pointer;
+  outline:none;
+  transition:transform .26s cubic-bezier(.34,1.4,.64,1),filter .25s ease;
+  filter:drop-shadow(0 14px 16px rgba(0,0,0,.38));
+}
+.clawd-btn:hover{transform:translateY(-4px) scale(1.04)}
+.clawd-btn:active{transform:translateY(-1px) scale(.95)}
+.clawd-btn:focus-visible{outline:2px solid var(--accent-ink,#b9afff);outline-offset:4px}
+.clawd-svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  transform-origin:50% 90%;
+  animation:clawdBob 3.2s ease-in-out infinite;
+}
+
+/* Ground shadow shrinks as Clawd bobs up */
+.clawd-shadow{
+  fill:rgba(0,0,0,.42);
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:clawdShadow 3.2s ease-in-out infinite;
+}
+
+/* Blink */
+.clawd-eyes{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:clawdBlink 5.2s ease-in-out infinite;
+}
+
+/* Waving arm + gentle off-hand sway */
+.clawd-arm--r{
+  transform-box:fill-box;
+  transform-origin:12% 12%;
+  animation:clawdWave 2.8s ease-in-out infinite;
+}
+.clawd-arm--l{
+  transform-box:fill-box;
+  transform-origin:88% 12%;
+  animation:clawdSway 3.8s ease-in-out infinite;
+}
+
+/* Twinkling stars */
+.clawd-spark{
+  transform-box:fill-box;
+  transform-origin:center;
+  animation:clawdTwinkle 2.8s ease-in-out infinite;
+}
+.clawd-spark--2{animation-delay:.9s}
+
+/* Speech bubble */
+.clawd-bubble{
+  position:absolute;
+  left:2px;
+  bottom:calc(100% + 8px);
+  width:max-content;
+  max-width:236px;
+  padding:9px 13px;
+  border:1px solid var(--accent-line,#37326b);
+  border-radius:16px 16px 16px 5px;
+  background:rgba(13,16,24,.95);
+  color:var(--ink,#e9ebf3);
+  font-size:12.5px;
+  font-weight:500;
+  line-height:1.5;
+  letter-spacing:.002em;
+  text-align:left;
+  box-shadow:0 18px 38px -22px rgba(0,0,0,.95),0 0 0 1px rgba(139,124,255,.07);
+  opacity:0;
+  visibility:hidden;
+  transform:translateY(8px) scale(.94);
+  transform-origin:16px 100%;
+  transition:opacity .2s ease,transform .28s cubic-bezier(.34,1.4,.64,1),visibility .2s;
+  pointer-events:none;
+}
+.clawd-bubble.show{
+  opacity:1;
+  visibility:visible;
+  transform:translateY(0) scale(1);
+}
+
+/* Heart / sparkle burst on click */
+.clawd-fx{
+  position:absolute;
+  inset:0;
+  pointer-events:none;
+  z-index:2;
+}
+.clawd-heart{
+  position:absolute;
+  left:50%;
+  top:18%;
+  font-size:14px;
+  line-height:1;
+  color:#ff9f87;
+  opacity:0;
+  text-shadow:0 0 10px rgba(255,159,135,.55);
+  transform:translate(-50%,0) scale(.5);
+  will-change:transform,opacity;
+}
+.clawd-heart:nth-child(1){--clawd-dx:-22px;--clawd-rot:-22deg;color:#ff9f87}
+.clawd-heart:nth-child(2){--clawd-dx:2px;--clawd-rot:6deg;color:#ffd166;font-size:12px}
+.clawd-heart:nth-child(3){--clawd-dx:22px;--clawd-rot:24deg;color:#ff9f87;font-size:12px}
+.clawd-widget.is-celebrating .clawd-heart{
+  animation:clawdHeart .85s cubic-bezier(.16,.84,.44,1) both;
+}
+.clawd-widget.is-celebrating .clawd-heart:nth-child(2){animation-delay:.06s}
+.clawd-widget.is-celebrating .clawd-heart:nth-child(3){animation-delay:.12s}
+.clawd-widget.is-celebrating .clawd-svg{
+  animation:clawdJump .72s cubic-bezier(.34,1.56,.64,1);
+}
+.clawd-widget.is-celebrating .clawd-aura{
+  animation:clawdAuraPop .72s ease-out;
+}
+.clawd-widget.is-celebrating .clawd-arm--r{
+  transform:rotate(-34deg);
+  transition:transform .2s ease;
+}
+
+@keyframes clawdBob{
+  0%,100%{transform:translateY(0) rotate(-1deg)}
+  50%{transform:translateY(-5px) rotate(1.4deg)}
+}
+@keyframes clawdShadow{
+  0%,100%{transform:scaleX(1);opacity:.52}
+  50%{transform:scaleX(.84);opacity:.32}
+}
+@keyframes clawdBlink{
+  0%,90%,100%{transform:scaleY(1)}
+  93%{transform:scaleY(.12)}
+  96%{transform:scaleY(1)}
+}
+@keyframes clawdWave{
+  0%,100%{transform:rotate(-4deg)}
+  35%{transform:rotate(-28deg)}
+  60%{transform:rotate(-12deg)}
+  80%{transform:rotate(-24deg)}
+}
+@keyframes clawdSway{
+  0%,100%{transform:rotate(3deg)}
+  50%{transform:rotate(-5deg)}
+}
+@keyframes clawdTwinkle{
+  0%,100%{opacity:.35;transform:scale(.82) rotate(0deg)}
+  50%{opacity:1;transform:scale(1.14) rotate(12deg)}
+}
+@keyframes clawdAura{
+  0%,100%{opacity:.72;transform:scale(1)}
+  50%{opacity:1;transform:scale(1.07)}
+}
+@keyframes clawdAuraPop{
+  0%{opacity:.7;transform:scale(1)}
+  45%{opacity:1;transform:scale(1.16)}
+  100%{opacity:.72;transform:scale(1)}
+}
+@keyframes clawdJump{
+  0%{transform:translateY(0) scale(1,1) rotate(0deg)}
+  22%{transform:translateY(4px) scale(1.06,.92) rotate(0deg)}
+  52%{transform:translateY(-16px) scale(.95,1.06) rotate(-6deg)}
+  78%{transform:translateY(0) scale(1.03,.97) rotate(2deg)}
+  100%{transform:translateY(0) scale(1,1) rotate(0deg)}
+}
+@keyframes clawdHeart{
+  0%{opacity:0;transform:translate(-50%,0) scale(.45) rotate(0deg)}
+  22%{opacity:1}
+  100%{opacity:0;transform:translate(calc(-50% + var(--clawd-dx,0px)),-44px) scale(1.15) rotate(var(--clawd-rot,0deg))}
+}
+
+/* Chat page: the composer fills the bottom edge on narrow screens */
+@media(max-width:1120px){
+  .clawd-widget[data-page="chat"]{display:none}
+}
+
+@media(max-width:600px){
+  .clawd-widget{
+    left:12px;
+    bottom:calc(14px + env(safe-area-inset-bottom,0px));
+    width:68px;
+    height:72px;
+  }
+  .clawd-btn{width:68px;height:72px}
+  .clawd-aura{width:94px;height:94px;margin-left:-47px;bottom:-12px}
+  .clawd-bubble{
+    left:0;
+    max-width:min(220px,calc(100vw - 40px));
+    font-size:12px;
+    padding:8px 11px;
+  }
+}
+
+@media(prefers-reduced-motion:reduce){
+  .clawd-aura,
+  .clawd-svg,
+  .clawd-shadow,
+  .clawd-eyes,
+  .clawd-arm--r,
+  .clawd-arm--l,
+  .clawd-spark,
+  .clawd-heart{animation:none!important}
+  .clawd-btn,.clawd-bubble{transition:none!important}
+  .clawd-btn:hover,.clawd-btn:active{transform:none}
+}
