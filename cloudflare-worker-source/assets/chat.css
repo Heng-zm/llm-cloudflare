@@ -1974,3 +1974,46 @@ button.side-label:hover{background:var(--surface-2);color:var(--ink-soft)}
 main:focus,[role="main"]:focus{outline:none}
 #main{scroll-margin-top:72px}
 @media(prefers-reduced-motion:reduce){.skip-link{transition:none}}
+
+/* ===== Chat Agent refresh: model chip, capability chips, scroll button, flat Claude accent ===== */
+.model-chip{
+  flex:0 1 auto;max-width:190px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+  font-family:var(--mono);font-size:10.5px;font-weight:600;letter-spacing:.01em;line-height:1.4;
+  color:var(--muted);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:5px 10px;
+}
+.model-chip.is-custom{color:#8fd8ff;border-color:rgba(103,232,249,.35);background:rgba(34,211,238,.07)}
+.chat-empty-icon{
+  background:#d97757;border:1px solid #e58d6f;color:#fff;box-shadow:none;border-radius:18px;
+}
+.chat-empty h2 .accent{color:#ef9d80;background:none;-webkit-text-fill-color:currentColor}
+.msg-assistant .msg-avatar{background:#d97757;color:#1b120d;border-color:#d97757;box-shadow:none}
+.cap-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin-top:4px;max-width:840px}
+.cap-chip{
+  font-size:11px;font-weight:550;line-height:1.4;color:var(--ink-soft);
+  background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 10px;white-space:nowrap;
+}
+.scroll-bottom{
+  position:absolute;right:24px;top:-44px;z-index:6;width:34px;height:34px;border-radius:50%;
+  display:inline-grid;place-items:center;padding:0;cursor:pointer;color:var(--accent-ink);
+  background:var(--surface-2);border:1px solid var(--accent-line);
+  box-shadow:0 10px 24px -14px rgba(0,0,0,.85);transition:transform .15s var(--ux-ease),background .15s,border-color .15s;
+}
+.scroll-bottom svg{width:16px;height:16px}
+.scroll-bottom:hover{background:var(--accent-soft);border-color:var(--accent);transform:translateY(-2px)}
+.scroll-bottom:active{transform:translateY(0) scale(.94)}
+@media(max-width:1080px){.model-chip{display:none}}
+/* Fit the empty state inside shorter desktop/tablet viewports (chrome + composer take space). */
+@media(max-height:960px) and (min-width:601px){
+  .chat-empty{padding:6px 4px 6px;gap:6px}
+  .chat-empty-icon{width:46px;height:46px}
+  .chat-empty-icon svg{width:22px;height:22px}
+  .chat-empty h2{margin-top:2px;font-size:clamp(23px,3vw,29px)}
+  .chat-empty p{font-size:12.8px;line-height:1.55;max-width:640px}
+  .cap-chips{margin-top:2px}
+  .suggestions{margin-top:6px;gap:8px}
+  .suggestion{padding:8px 11px}
+  .suggestion strong{font-size:12.4px}
+  .suggestion span{font-size:11px;line-height:1.4}
+}
+@media(max-width:560px){.scroll-bottom{right:14px;top:-42px}.cap-chips{gap:5px}.cap-chip{font-size:10.5px;padding:3px 8px}}
+@media(prefers-reduced-motion:reduce){.scroll-bottom{transition:none}}

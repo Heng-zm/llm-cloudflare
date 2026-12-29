@@ -103,7 +103,7 @@
         <dl class="hero-stats" aria-label="Gateway at a glance">
           <div class="hero-stat"><dt>Base URL</dt><dd>1</dd></div>
           <div class="hero-stat"><dt>SSE streaming</dt><dd>Live</dd></div>
-          <div class="hero-stat"><dt>Chat Agent tools</dt><dd>7</dd></div>
+          <div class="hero-stat"><dt>Chat Agent tools</dt><dd>10</dd></div>
           <div class="hero-stat"><dt>Prompts stored</dt><dd>0</dd></div>
         </dl>
       </div>
@@ -279,7 +279,7 @@ r = requests.<span class="tok-fn">post</span>(
         <article class="feature-card">
           <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M8 13h8"/><path d="M8 17h5"/></svg></div>
           <h3>Tools &amp; guarded page reader</h3>
-          <p>Time zones, math, docs search, status, models, and key usage, plus SSRF-guarded <code>/v1/tools/fetch</code> for public pages.</p>
+          <p>Time zones, math, docs search, project file search, text and hash tools, status, models, and key usage, plus SSRF-guarded <code>/v1/tools/fetch</code> for public pages.</p>
         </article>
         <article class="feature-card">
           <div class="feature-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg></div>
@@ -497,7 +497,7 @@ response = client.chat.completions.<span class="tok-fn">create</span>(
         </details>
         <details class="faq-item">
           <summary>What can Chat Agent do?<span class="faq-icon" aria-hidden="true"></span></summary>
-          <div class="faq-body"><p><a href="/chat">Chat Agent</a> is a browser chat that streams replies from <code>POST /v1/chat/completions</code> and runs its tool loop locally. It can call several tools in parallel &mdash; current time in any time zone, accurate math, searching this site&rsquo;s docs, reading a public web page through <code>POST /v1/tools/fetch</code>, gateway status, your allowed models, and key usage &mdash; and shows every call and result in an <em>Agent steps</em> trace with per-step timings and cache reuse. You can regenerate the last reply or export the transcript as Markdown. Nothing is saved: the key, model, messages, and tool results stay in tab memory only.</p></div>
+          <div class="faq-body"><p><a href="/chat">Chat Agent</a> is a browser chat that streams replies from <code>POST /v1/chat/completions</code> and runs its tool loop locally. It can call several tools in parallel &mdash; current time in any time zone, accurate math, searching this site&rsquo;s docs, listing and searching attached project files, exact text transforms (base64, URL/hex encoding, SHA-256, stats), reading a public web page through <code>POST /v1/tools/fetch</code>, gateway status, your allowed models, and key usage &mdash; and shows every call and result in an <em>Agent steps</em> trace with per-step timings and cache reuse. You can regenerate the last reply or export the transcript as Markdown. Nothing is saved: the key, model, messages, and tool results stay in tab memory only.</p></div>
         </details>
         <details class="faq-item">
           <summary>What happens when I hit a limit?<span class="faq-icon" aria-hidden="true"></span></summary>

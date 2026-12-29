@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LLM Gateway · Chat Agent</title>
-<meta name="description" content="Chat Agent works on tasks with the models your LLM Gateway key allows, right in your browser. Multi-step tool calling with parallel execution, public web page reading, docs search, streaming Markdown replies, and plain-language errors — your key and conversation stay in this tab.">
+<meta name="description" content="Chat Agent works on tasks with the models your LLM Gateway key allows, right in your browser. Multi-step tool calling with parallel execution, public web page reading, project file search, text and hash tools, docs search, instant streaming Markdown replies, and plain-language errors — your key and conversation stay in this tab.">
 <meta name="theme-color" content="#070a12">
 <meta property="og:title" content="LLM Gateway · Chat Agent">
-<meta property="og:description" content="Hand tasks to Chat Agent: it runs built-in tools (time zones, math, page reader, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
+<meta property="og:description" content="Hand tasks to Chat Agent: it runs 10 built-in tools (time zones, math, page reader, project file search, hashing, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/chat">
 <meta property="og:site_name" content="LLM Gateway">
@@ -18,7 +18,7 @@
 <meta property="og:image:alt" content="LLM Gateway — one secure endpoint for every LLM call">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="LLM Gateway · Chat Agent">
-<meta name="twitter:description" content="Hand tasks to Chat Agent: it runs built-in tools (time zones, math, page reader, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
+<meta name="twitter:description" content="Hand tasks to Chat Agent: it runs 10 built-in tools (time zones, math, page reader, project file search, hashing, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
 <meta name="twitter:image" content="https://llm-cloudflare-gateway.hengk7401.workers.dev/og.png">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -354,6 +354,10 @@
       <h1 id="page-title">New chat</h1>
       <div class="chat-top-spacer"></div>
       <div class="chat-ws" role="group" aria-label="Workspace">
+        <button type="button" class="ws-btn" id="top-new-chat" title="Start a new chat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
+          <span class="ws-label">New</span>
+        </button>
         <button type="button" class="ws-btn" id="code-editor-open" title="Open code editor" aria-haspopup="dialog" aria-controls="code-editor-dialog">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m14 4-4 16"/></svg>
           <span class="ws-label">Editor</span>
@@ -368,6 +372,7 @@
         </button>
       </div>
       <p class="sr-only" id="workspace-status" role="status" aria-live="polite">Single pane &middot; Pane A active</p>
+      <span class="model-chip" id="chat-model-chip" title="Active model">Gateway default</span>
       <div class="status-pill" role="status" aria-live="polite">
         <span class="strip-dot" id="chat-status-dot" data-state="unknown" aria-hidden="true"></span>
         <span class="strip-text" id="chat-status-text" data-state="unknown">Checking public gateway status&hellip;</span>
@@ -384,7 +389,16 @@
               <span class="chat-empty-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9z"/></svg></span>
               <div class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span>Chat Agent &middot; Browser session</div>
               <h2>What should Chat Agent <span class="accent">work on?</span></h2>
-              <p>Ask a question or hand over a task. Chat Agent can call built-in tools &mdash; time, calculator, page reader, docs search, status, models, and key usage &mdash; then answer in Markdown. Add your key in chat settings (the sliders icon, top left) to start.</p>
+              <p>Ask a question or hand over a task. Chat Agent plans the work, calls up to 10 built-in tools &mdash; time zones, calculator, web pages, project files, text &amp; hashes, docs search, models, status and usage &mdash; and streams a Markdown answer. Add your key in chat settings (the sliders icon, top left).</p>
+              <div class="cap-chips" aria-label="Built-in tools">
+                <span class="cap-chip">Time</span>
+                <span class="cap-chip">Math</span>
+                <span class="cap-chip">Web pages</span>
+                <span class="cap-chip">Project files</span>
+                <span class="cap-chip">Text &amp; hashes</span>
+                <span class="cap-chip">Docs</span>
+                <span class="cap-chip">Status &amp; usage</span>
+              </div>
               <div class="suggestions">
                 <button type="button" class="suggestion" data-suggestion="Fetch https://example.com and summarize what the page says in 3 short bullets. Use the fetch_url tool.">
                   <span class="sug-top"><span class="sug-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a14 14 0 0 1 0 18"/><path d="M12 3a14 14 0 0 0 0 18"/></svg></span><span class="sug-kind">Page reader</span></span>
@@ -401,10 +415,10 @@
                   <strong>Check status and my usage</strong>
                   <span class="sug-sub">Run two tools at once and summarize both</span>
                 </button>
-                <button type="button" class="suggestion" data-suggestion="Calculate an 18% tip on $84.60 and split the total across 3 people. Use the calculate tool.">
-                  <span class="sug-top"><span class="sug-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M8 7h8"/><path d="M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"/></svg></span><span class="sug-kind">Calculator</span></span>
-                  <strong>Split a bill with tip</strong>
-                  <span class="sug-sub">Work out an 18% tip and split it 3 ways</span>
+                <button type="button" class="suggestion" data-suggestion="Use the text_transform tool to compute the SHA-256 hash of &quot;hello world&quot; and also give me its base64 encoding.">
+                  <span class="sug-top"><span class="sug-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16"/><path d="M4 12h10"/><path d="M4 17h13"/><circle cx="18" cy="12" r="2"/></svg></span><span class="sug-kind">Text tools</span></span>
+                  <strong>Hash and encode text</strong>
+                  <span class="sug-sub">SHA-256 digest plus base64 in one step</span>
                 </button>
               </div>
             </div>
@@ -414,6 +428,9 @@
         </div>
 
         <div class="composer-dock">
+          <button type="button" class="scroll-bottom hidden" data-role="scroll-bottom" aria-label="Scroll to latest message" title="Scroll to latest">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14"/><path d="m19 12-7 7-7-7"/></svg>
+          </button>
           <div class="composer-inner">
             <div class="ctx-chips" data-role="chips" aria-live="polite"></div>
             <form id="chat-form" data-role="form" novalidate>
