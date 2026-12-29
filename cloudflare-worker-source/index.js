@@ -4797,6 +4797,57 @@ app.post("/v1/tools/fetch", async (c) => {
   if (!result.ok) return json(c, { error: result.error }, result.status);
   return json(c, result.data);
 });
+/* Retry transient upstream failures (rate limits, gateway hiccups) before
+   surfacing them to the client. Only retries before any response bytes are
+   sent, so streaming and non-streaming requests both stay consistent. */
+const UPSTREAM_RETRY_STATUSES = /* @__PURE__ */ new Set([429, 502, 503, 504]);
+const UPSTREAM_RETRY_MAX = 2;
+const UPSTREAM_RETRY_AFTER_MAX_S = 5;
+function upstreamRetryDelayMs(status, retryAfterHeader, attempt) {
+  if (!UPSTREAM_RETRY_STATUSES.has(Number(status))) return -1;
+  if (attempt >= UPSTREAM_RETRY_MAX) return -1;
+  const trimmed = String(retryAfterHeader || "").trim();
+  if (/^\d+$/.test(trimmed)) {
+    const seconds = Number(trimmed);
+    if (seconds > UPSTREAM_RETRY_AFTER_MAX_S) return -1;
+    return Math.max(250, seconds * 1e3);
+  }
+  return (attempt === 0 ? 600 : 1500) + Math.floor(Math.random() * 120);
+}
+__name(upstreamRetryDelayMs, "upstreamRetryDelayMs");
+function sleepMs(ms) {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+__name(sleepMs, "sleepMs");
+async function fetchUpstreamWithRetry(url, init, controls) {
+  let attempt = 0;
+  for (; ; ) {
+    controls.arm();
+    let res;
+    try {
+      res = await fetch(url, init);
+    } catch (err) {
+      if (!controls.timedOut() && err?.name !== "AbortError" && attempt < UPSTREAM_RETRY_MAX) {
+        controls.clear();
+        await sleepMs((attempt === 0 ? 600 : 1500) + Math.floor(Math.random() * 120));
+        attempt++;
+        continue;
+      }
+      throw err;
+    }
+    if (res.ok) return res;
+    const delay = upstreamRetryDelayMs(res.status, res.headers.get("retry-after"), attempt);
+    if (delay < 0) return res;
+    controls.clear();
+    try {
+      await res.body?.cancel();
+    } catch {
+    }
+    await sleepMs(delay);
+    attempt++;
+  }
+}
+__name(fetchUpstreamWithRetry, "fetchUpstreamWithRetry");
 app.post("/v1/chat/completions", async (c) => {
   const started = Date.now();
   const ip = getClientIp(c);
@@ -4876,13 +4927,16 @@ app.post("/v1/chat/completions", async (c) => {
   try {
     const urlCheck = validateBaseUrl(base);
     if (!urlCheck.ok) throw new Error(urlCheck.error);
-    armUpstreamTimer();
-    upstream = await fetch(`${base.replace(/\/+$/, "")}/chat/completions`, {
+    upstream = await fetchUpstreamWithRetry(`${base.replace(/\/+$/, "")}/chat/completions`, {
       method: "POST",
       headers: { "Authorization": `Bearer ${providerApiKey}`, "Content-Type": "application/json", "Accept": stream ? "text/event-stream" : "application/json" },
       body: JSON.stringify(body),
       signal: upstreamController.signal,
       redirect: "manual"
+    }, {
+      arm: armUpstreamTimer,
+      clear: clearUpstreamTimer,
+      timedOut: () => upstreamTimedOut || upstreamController.signal.aborted
     });
   } catch (err) {
     clearUpstreamTimer();
@@ -5496,13 +5550,16 @@ app.post("/v1/messages", async (c) => {
   try {
     const urlCheck = validateBaseUrl(base);
     if (!urlCheck.ok) throw new Error(urlCheck.error);
-    armUpstreamTimer();
-    upstream = await fetch(`${base.replace(/\/+$/, "")}/chat/completions`, {
+    upstream = await fetchUpstreamWithRetry(`${base.replace(/\/+$/, "")}/chat/completions`, {
       method: "POST",
       headers: { "Authorization": `Bearer ${providerApiKey}`, "Content-Type": "application/json", "Accept": stream ? "text/event-stream" : "application/json" },
       body: JSON.stringify(upstreamBody),
       signal: upstreamController.signal,
       redirect: "manual"
+    }, {
+      arm: armUpstreamTimer,
+      clear: clearUpstreamTimer,
+      timedOut: () => upstreamTimedOut || upstreamController.signal.aborted
     });
   } catch (err) {
     clearUpstreamTimer();
