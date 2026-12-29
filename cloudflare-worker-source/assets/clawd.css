@@ -30,7 +30,7 @@
   margin-left:-58px;
   border-radius:50%;
   pointer-events:none;
-  background:radial-gradient(circle,rgba(217,119,87,.24) 0%,rgba(217,119,87,.08) 42%,rgba(217,119,87,0) 70%);
+  background:rgba(217,119,87,.14);
   animation:clawdAura 4.4s ease-in-out infinite;
 }
 .clawd-btn{
@@ -45,8 +45,7 @@
   background:none;
   cursor:pointer;
   outline:none;
-  transition:transform .26s cubic-bezier(.34,1.4,.64,1),filter .25s ease;
-  filter:drop-shadow(0 14px 16px rgba(0,0,0,.38));
+  transition:transform .26s cubic-bezier(.34,1.4,.64,1);
 }
 .clawd-btn:hover{transform:translateY(-4px) scale(1.04)}
 .clawd-btn:active{transform:translateY(-1px) scale(.95)}
@@ -233,7 +232,6 @@
   right:20px;
   top:-52px;
   z-index:3;
-  filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));
   animation:clawdPerchIn .65s .35s cubic-bezier(.34,1.56,.64,1) both;
 }
 
@@ -274,7 +272,6 @@
   right:4px;
   top:-6px;
   z-index:2;
-  filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));
   animation:clawdPeekIn .65s .3s cubic-bezier(.34,1.56,.64,1) both;
 }
 
