@@ -1,13 +1,12 @@
 /* LLM Gateway service worker: caches immutable static assets only.
    HTML, API responses, admin pages, and live endpoints always go straight to the network. */
-var CACHE_NAME = 'llm-gateway-static-v1';
+var CACHE_NAME = 'llm-gateway-static-v2';
 var MAX_ENTRIES = 96;
 var STATIC_PATHS = [
   /^\/assets\//,
   /^\/fonts\//,
-  /^\/vendor\//,
   /^\/icons\//,
-  /^\/(?:docs\.css|docs\.client\.js|bg3d\.js|fonts\.css)$/
+  /^\/(?:docs\.css|docs\.client\.js|fonts\.css)$/
 ];
 
 function isCacheable(url) {

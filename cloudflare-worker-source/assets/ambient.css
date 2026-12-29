@@ -1,0 +1,146 @@
+/* Shared site backdrop: "Aurora Veil".
+   One lightweight, GPU-friendly ambient scene used by every page.
+   All motion is transform-only (no blur filters, no WebGL, no per-frame JS),
+   so the backdrop stays smooth while content scrolls and types above it. */
+:root{
+  --ambient-bg:#070a12;
+  --ambient-ink:#a5b4fc;
+  --ambient-cyan:#67e8f9;
+}
+html{background:var(--ambient-bg)}
+/* Keep the body transparent so the fixed negative-z backdrop is visible
+   (an opaque body background would paint over it in the root stacking context). */
+html body{background:transparent}
+/* Retire the legacy per-page background layers. */
+html body::before,
+html body::after{content:none!important;display:none!important;animation:none!important}
+
+.site-ambient{
+  position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;
+  contain:layout paint style;
+  background:
+    radial-gradient(130% 95% at 82% -18%,#1a2148 0%,#111735 28%,rgba(9,13,26,0) 58%),
+    radial-gradient(95% 80% at -8% 108%,#0b2431 0%,rgba(8,15,25,0) 58%),
+    linear-gradient(180deg,#080b16 0%,#070a13 52%,#05070e 100%);
+}
+.site-ambient > *{position:absolute;pointer-events:none}
+
+/* Soft aurora colour fields. Large radial gradients stay sharp at any DPR
+   and are cheaper than a blurred conic gradient. */
+.ambient__aurora{
+  border-radius:50%;
+  transform:translate3d(0,0,0);
+  will-change:transform;
+}
+.ambient__aurora--violet{
+  width:88vmax;height:88vmax;left:16vmax;top:-48vmax;
+  background:radial-gradient(closest-side,rgba(112,92,255,.46) 0%,rgba(88,82,238,.25) 34%,rgba(76,72,206,.09) 55%,rgba(76,72,206,0) 74%);
+  animation:ambientDriftA 40s ease-in-out infinite alternate;
+}
+.ambient__aurora--teal{
+  width:70vmax;height:70vmax;left:-32vmax;bottom:-40vmax;
+  background:radial-gradient(closest-side,rgba(45,212,191,.26) 0%,rgba(34,170,190,.14) 36%,rgba(28,120,160,.05) 56%,rgba(28,120,160,0) 74%);
+  animation:ambientDriftB 48s ease-in-out infinite alternate;
+}
+.ambient__aurora--rose{
+  width:54vmax;height:54vmax;right:-22vmax;bottom:-30vmax;
+  background:radial-gradient(closest-side,rgba(244,114,182,.20) 0%,rgba(249,128,96,.11) 38%,rgba(249,128,96,0) 72%);
+  animation:ambientDriftC 54s ease-in-out infinite alternate;
+}
+
+/* Diagonal veil of light washing across the top of the page. */
+.ambient__veil{
+  left:-12%;right:-12%;top:-24vh;height:76vh;
+  background:linear-gradient(102deg,transparent 6%,rgba(124,108,255,.11) 28%,rgba(56,189,248,.08) 46%,rgba(255,142,104,.045) 60%,transparent 82%);
+  -webkit-mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 42%,rgba(0,0,0,0) 100%);
+  mask-image:linear-gradient(180deg,#000 0%,rgba(0,0,0,.72) 42%,rgba(0,0,0,0) 100%);
+  transform:rotate(-4deg) translate3d(0,0,0);
+}
+
+/* Precision grid, visible only in the upper-right glow. */
+.ambient__grid{
+  inset:0;
+  background-image:
+    linear-gradient(rgba(165,180,252,.07) 1px,transparent 1px),
+    linear-gradient(90deg,rgba(165,180,252,.07) 1px,transparent 1px);
+  background-size:76px 76px;
+  background-position:calc(50% + 14px) -6px;
+  -webkit-mask-image:radial-gradient(72% 66% at 74% 2%,#000 0%,rgba(0,0,0,.55) 36%,transparent 72%);
+  mask-image:radial-gradient(72% 66% at 74% 2%,#000 0%,rgba(0,0,0,.55) 36%,transparent 72%);
+  opacity:.62;
+}
+
+/* Orbital rings + one slow luminous arc behind the hero/console. */
+.ambient__ring{
+  border-radius:50%;border:1px solid rgba(166,178,255,.11);
+}
+.ambient__ring--one{width:70vmax;height:70vmax;right:-24vmax;top:-38vmax;border-color:rgba(180,190,255,.17)}
+.ambient__ring--two{width:92vmax;height:92vmax;right:-35vmax;top:-49vmax;border-color:rgba(166,178,255,.09)}
+.ambient__ring--three{width:116vmax;height:116vmax;right:-47vmax;top:-61vmax;border-color:rgba(166,178,255,.06)}
+.ambient__arc{
+  width:70vmax;height:70vmax;right:-24vmax;top:-38vmax;border-radius:50%;
+  background:conic-gradient(from 196deg,transparent 0deg,rgba(165,153,255,0) 22deg,rgba(165,153,255,.9) 64deg,rgba(103,232,249,.62) 84deg,rgba(103,232,249,0) 116deg,transparent 360deg);
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+  mask:radial-gradient(closest-side,transparent calc(100% - 2.5px),#000 calc(100% - 1.5px));
+  opacity:.62;transform:rotate(0deg);will-change:transform;
+  animation:ambientOrbit 84s linear infinite;
+}
+
+/* Film grain (static, tiny tile) + vignette for calm, readable edges. */
+.ambient__grain{
+  inset:0;opacity:.045;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size:160px 160px;
+}
+.ambient__vignette{
+  inset:0;
+  background:
+    radial-gradient(88% 78% at 50% 40%,transparent 42%,rgba(3,5,10,.55) 100%),
+    linear-gradient(180deg,rgba(4,6,12,.18) 0%,transparent 22%,transparent 80%,rgba(4,6,12,.42) 100%);
+}
+
+/* Cursor-reactive glow shared by chat, docs, admin and check-key pages. */
+.ambient__spotlight{
+  left:0;top:0;width:620px;height:620px;margin:-310px 0 0 -310px;border-radius:50%;
+  opacity:0;transition:opacity .4s ease;will-change:transform;
+  background:radial-gradient(circle,rgba(148,130,255,.15) 0%,rgba(56,189,248,.06) 40%,transparent 70%);
+}
+html .cursor-glow{
+  background:radial-gradient(circle,rgba(148,130,255,.15) 0%,rgba(56,189,248,.065) 40%,transparent 70%);
+}
+
+@keyframes ambientDriftA{
+  from{transform:translate3d(-3vmax,0,0) scale(1)}
+  to{transform:translate3d(4vmax,3vmax,0) scale(1.08)}
+}
+@keyframes ambientDriftB{
+  from{transform:translate3d(0,2vmax,0) scale(1.04)}
+  to{transform:translate3d(5vmax,-3vmax,0) scale(.96)}
+}
+@keyframes ambientDriftC{
+  from{transform:translate3d(2vmax,1vmax,0) scale(.98)}
+  to{transform:translate3d(-4vmax,-4vmax,0) scale(1.1)}
+}
+@keyframes ambientOrbit{
+  from{transform:rotate(0deg)}
+  to{transform:rotate(360deg)}
+}
+
+/* Mobile: keep the look, drop continuous motion and heavy layers. */
+@media(max-width:768px){
+  .ambient__aurora,
+  .ambient__arc{animation:none;will-change:auto}
+  .ambient__aurora--violet{left:8vmax;top:-38vmax;width:80vmax;height:80vmax;opacity:.8}
+  .ambient__aurora--teal{left:-30vmax;bottom:-36vmax;width:64vmax;height:64vmax;opacity:.7}
+  .ambient__aurora--rose{display:none}
+  .ambient__veil{top:-14vh;height:62vh;opacity:.75}
+  .ambient__grid{background-size:64px 64px;opacity:.42}
+  .ambient__grain{opacity:.035}
+  .ambient__vignette{background:radial-gradient(100% 85% at 50% 36%,transparent 40%,rgba(3,5,10,.5) 100%)}
+  html .cursor-glow{display:none}
+}
+@media(prefers-reduced-motion:reduce){
+  .ambient__aurora,
+  .ambient__arc{animation:none!important;will-change:auto}
+  .ambient__spotlight{display:none}
+}

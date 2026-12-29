@@ -7,8 +7,6 @@ import dashboardHtml from "./dashboard.html";
 import docsHtml from "./docs.html";
 import docsCss from "./docs.css";
 import docsClientJs from "./docs.client.js";
-import threeModuleJs from "./three.module.min.js";
-import bg3dJs from "./bg3d.js";
 import landingHtml from "./landing.html";
 import checkkeyHtml from "./checkkey.html";
 import chatHtml from "./chat.html";
@@ -21,6 +19,7 @@ import interLatinExtWoff from "./fonts/inter-latin-ext.woff2";
 import jetbrainsMonoLatinWoff from "./fonts/jetbrains-mono-latin.woff2";
 import jetbrainsMonoLatinExtWoff from "./fonts/jetbrains-mono-latin-ext.woff2";
 import notoSansKhmerKhmerWoff from "./fonts/noto-sans-khmer-khmer.woff2";
+import ambientCss from "./assets/ambient.css";
 import landingCss from "./assets/landing.css";
 import landingJs from "./assets/landing.js";
 import checkkeyCss from "./assets/checkkey.css";
@@ -1433,8 +1432,7 @@ var ICON_ASSETS = {
   "apple-touch-icon.png": binaryAsset(appleTouchIconPng)
 };
 var SITE_TEXT_ASSETS = [
-  threeModuleJs,
-  bg3dJs,
+  ambientCss,
   fontsCss,
   landingCss,
   landingJs,
@@ -1449,6 +1447,7 @@ var SITE_TEXT_ASSETS = [
   manifestWebmanifest
 ];
 var SITE_TEXT_ROUTES = {
+  "/assets/ambient.css": [ambientCss, "text/css; charset=UTF-8"],
   "/assets/landing.css": [landingCss, "text/css; charset=UTF-8"],
   "/assets/landing.js": [landingJs, "text/javascript; charset=UTF-8"],
   "/assets/checkkey.css": [checkkeyCss, "text/css; charset=UTF-8"],
@@ -1492,7 +1491,7 @@ var versionedPagePromises = /* @__PURE__ */ new Map();
 function versionedPageAsset(html) {
   let pending = versionedPagePromises.get(html);
   if (!pending) {
-    pending = staticAssetVersion().then((version) => prepareTextAsset(html.split("__SITE_ASSET_V__").join(version).split("__BG3D_ASSET_V__").join(version)));
+    pending = staticAssetVersion().then((version) => prepareTextAsset(html.split("__SITE_ASSET_V__").join(version)));
     versionedPagePromises.set(html, pending);
   }
   return pending;
@@ -1504,7 +1503,7 @@ async function serveVersionedHtml(c, html, cacheControl) {
 __name(serveVersionedHtml, "serveVersionedHtml");
 function docsPageAsset() {
   if (!docsPageAssetPromise) {
-    docsPageAssetPromise = Promise.all([docsAssetVersion(), staticAssetVersion()]).then(([version, siteVersion]) => prepareTextAsset(docsHtml.split("__DOCS_ASSET_V__").join(version).split("__SITE_ASSET_V__").join(siteVersion).split("__BG3D_ASSET_V__").join(siteVersion)));
+    docsPageAssetPromise = Promise.all([docsAssetVersion(), staticAssetVersion()]).then(([version, siteVersion]) => prepareTextAsset(docsHtml.split("__DOCS_ASSET_V__").join(version).split("__SITE_ASSET_V__").join(siteVersion)));
   }
   return docsPageAssetPromise;
 }
@@ -4276,16 +4275,6 @@ app.get("/docs.client.js", async (c) => {
   const version = await docsAssetVersion();
   const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
   return serveTextAsset(c, docsClientJs, "text/javascript; charset=UTF-8", cache);
-});
-app.get("/vendor/three.module.min.js", async (c) => {
-  const version = await staticAssetVersion();
-  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
-  return serveTextAsset(c, threeModuleJs, "text/javascript; charset=UTF-8", cache);
-});
-app.get("/bg3d.js", async (c) => {
-  const version = await staticAssetVersion();
-  const cache = c.req.query("v") === version ? DOCS_ASSET_CACHE_IMMUTABLE : DOCS_ASSET_CACHE_SHORT;
-  return serveTextAsset(c, bg3dJs, "text/javascript; charset=UTF-8", cache);
 });
 async function serveBinaryAsset(c, asset, contentType, cacheControl) {
   const etag = await asset.etag;

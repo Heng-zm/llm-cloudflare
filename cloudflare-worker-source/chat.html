@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>LLM Gateway · Chat Agent</title>
 <meta name="description" content="Chat Agent works on tasks with the models your LLM Gateway key allows, right in your browser. Multi-step tool calling with parallel execution, public web page reading, docs search, streaming Markdown replies, and plain-language errors — your key and conversation stay in this tab.">
-<meta name="theme-color" content="#090b10">
+<meta name="theme-color" content="#070a12">
 <meta property="og:title" content="LLM Gateway · Chat Agent">
 <meta property="og:description" content="Hand tasks to Chat Agent: it runs built-in tools (time zones, math, page reader, docs search, gateway status and usage) step by step through your gateway key, then answers in streaming Markdown. Nothing is stored in your browser.">
 <meta property="og:type" content="website">
@@ -30,16 +30,24 @@
 <link rel="stylesheet" href="/assets/chat.css?v=__SITE_ASSET_V__">
 <link rel="preload" href="/fonts/inter-latin.woff2?v=__SITE_ASSET_V__" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css?v=__SITE_ASSET_V__">
-<script>(function(){try{var c=navigator.connection||navigator.webkitConnection||navigator.mozConnection;if(c&&(c.saveData||c.effectiveType==='slow-2g'||c.effectiveType==='2g'))return;var l=document.createElement('link');l.rel='modulepreload';l.href='/vendor/three.module.min.js?v=__SITE_ASSET_V__';l.setAttribute('fetchpriority','low');document.head.appendChild(l);}catch(e){}})();</script>
+<link rel="stylesheet" href="/assets/ambient.css?v=__SITE_ASSET_V__">
 </head>
 <body>
 <a class="skip-link" href="#main">Skip to content</a>
-<div class="bg-aurora" aria-hidden="true"></div>
-<div class="bg-dots" aria-hidden="true"></div>
-<div class="bg-rocket" aria-hidden="true"><svg viewBox="0 0 120 160" fill="none" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="bgRocketGrad" x1="18" y1="10" x2="102" y2="150" gradientUnits="userSpaceOnUse"><stop stop-color="#b9afff"/><stop offset="1" stop-color="#67e8f9"/></linearGradient></defs><path d="M60 8c16 18 24 40 24 66 0 14-3 27-9 38H45c-6-11-9-24-9-38 0-26 8-48 24-66Z" fill="rgba(139,124,255,.08)" stroke="url(#bgRocketGrad)" stroke-width="2.4" stroke-linejoin="round"/><circle cx="60" cy="62" r="11" stroke="url(#bgRocketGrad)" stroke-width="2.4"/><path d="M45 92 29 122l16-9M75 92l16 30-16-9" stroke="url(#bgRocketGrad)" stroke-width="2.4" stroke-linejoin="round"/><path d="M50 116c2 12 2 22 10 34 8-12 8-22 10-34" stroke="#b9afff" stroke-width="2.2" stroke-linejoin="round"/><path d="M54 128c4 6 8 6 12 0" stroke="#67e8f9" stroke-width="2"/></svg></div>
-<div id="bg-rocket3d" class="bg-rocket-canvas" aria-hidden="true"></div>
-<div class="bg-grain" aria-hidden="true"></div>
-<div class="bg-spotlight" id="bg-spotlight" aria-hidden="true"></div>
+<div class="site-ambient" aria-hidden="true">
+  <div class="ambient__aurora ambient__aurora--violet"></div>
+  <div class="ambient__aurora ambient__aurora--teal"></div>
+  <div class="ambient__aurora ambient__aurora--rose"></div>
+  <div class="ambient__veil"></div>
+  <div class="ambient__grid"></div>
+  <div class="ambient__ring ambient__ring--three"></div>
+  <div class="ambient__ring ambient__ring--two"></div>
+  <div class="ambient__ring ambient__ring--one"></div>
+  <div class="ambient__arc"></div>
+  <div class="ambient__grain"></div>
+  <div class="ambient__vignette"></div>
+  <div class="ambient__spotlight" id="bg-spotlight"></div>
+</div>
 <header class="topbar">
   <div class="topbar-inner">
     <a class="brand" href="/" aria-label="LLM Gateway home">
@@ -438,6 +446,5 @@
 <span class="cursor-ring" aria-hidden="true"></span>
 <script src="/assets/cursor.js?v=__SITE_ASSET_V__" defer></script>
 <script src="/assets/pwa.js?v=__SITE_ASSET_V__" defer></script>
-<script src="/bg3d.js?v=__SITE_ASSET_V__" defer></script>
 </body>
 </html>

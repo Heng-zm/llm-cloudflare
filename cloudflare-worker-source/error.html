@@ -6,7 +6,7 @@
 <title>{{CODE}} · LLM Gateway</title>
 <meta name="description" content="LLM Gateway error page.">
 <meta name="robots" content="noindex">
-<meta name="theme-color" content="#0b0d12">
+<meta name="theme-color" content="#070a12">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><linearGradient id='g' x1='0' y1='0' x2='1' y2='1'><stop offset='0' stop-color='%239d8cff'/><stop offset='.55' stop-color='%237c66ff'/><stop offset='1' stop-color='%235b46e8'/></linearGradient><rect width='64' height='64' rx='15' fill='url(%23g)'/><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='%23fff' stroke-width='6' stroke-linecap='round' stroke-linejoin='round'/></svg>">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="mobile-web-app-capable" content="yes">
@@ -16,6 +16,7 @@
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <link rel="preload" href="/fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/fonts.css">
+<link rel="stylesheet" href="/assets/ambient.css">
 <style>
 :root{
   color-scheme:dark;
@@ -79,6 +80,19 @@ p{margin:12px auto 0;font-size:14.5px;line-height:1.7;color:var(--ink-soft);max-
 </style>
 </head>
 <body>
+<div class="site-ambient" aria-hidden="true">
+  <div class="ambient__aurora ambient__aurora--violet"></div>
+  <div class="ambient__aurora ambient__aurora--teal"></div>
+  <div class="ambient__aurora ambient__aurora--rose"></div>
+  <div class="ambient__veil"></div>
+  <div class="ambient__grid"></div>
+  <div class="ambient__ring ambient__ring--three"></div>
+  <div class="ambient__ring ambient__ring--two"></div>
+  <div class="ambient__ring ambient__ring--one"></div>
+  <div class="ambient__arc"></div>
+  <div class="ambient__grain"></div>
+  <div class="ambient__vignette"></div>
+</div>
 <main class="shell">
   <div class="badge"><span class="brand-icon" aria-hidden="true"><svg viewBox='0 0 64 64' width='12' height='12' aria-hidden='true'><path d='M43.5 15.6A20 20 0 1 0 52 32H40' fill='none' stroke='#fff' stroke-width='7' stroke-linecap='round' stroke-linejoin='round'/></svg></span>LLM Gateway</div>
   <div class="code">{{CODE}}</div>

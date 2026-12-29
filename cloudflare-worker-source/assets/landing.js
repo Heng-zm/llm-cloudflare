@@ -608,25 +608,6 @@
     });
   })();
 
-  // Aurora mesh reacts subtly to the pointer.
-  (function(){
-    var mesh = document.querySelector('.aurora-mesh');
-    if(!mesh || !window.matchMedia || !window.matchMedia('(hover: hover) and (pointer: fine)').matches || prefersReducedMotion()) return;
-    var tx = 0, ty = 0, cx = 0, cy = 0, raf = 0;
-    function tick(){
-      raf = 0;
-      cx += (tx - cx) * 0.06; cy += (ty - cy) * 0.06;
-      var nx = (cx / (window.innerWidth || 1)) * 2 - 1;
-      var ny = (cy / (window.innerHeight || 1)) * 2 - 1;
-      mesh.style.transform = 'translate3d(' + (nx * 18).toFixed(1) + 'px,' + (ny * 14).toFixed(1) + 'px,0)';
-      if(Math.abs(tx - cx) > 0.5 || Math.abs(ty - cy) > 0.5) raf = requestAnimationFrame(tick);
-    }
-    window.addEventListener('pointermove', function(ev){
-      tx = ev.clientX; ty = ev.clientY;
-      if(!raf) raf = requestAnimationFrame(tick);
-    }, { passive: true });
-  })();
-
   // Scroll progress bar + elevated header.
   (function(){
     var bar = $('scroll-progress');
