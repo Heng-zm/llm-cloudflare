@@ -240,3 +240,228 @@
   .clawd-btn,.clawd-bubble{transition:none!important}
   .clawd-btn:hover,.clawd-btn:active{transform:none}
 }
+/* ==========================================================================
+   Decorative Clawd clan
+   ========================================================================== */
+.clawd-decor{
+  --clawd-size:48px;
+  position:relative;
+  display:inline-block;
+  width:var(--clawd-size);
+  height:calc(var(--clawd-size) * 1.043);
+  line-height:0;
+  vertical-align:middle;
+  flex:none;
+  pointer-events:none;
+  user-select:none;
+  -webkit-user-select:none;
+}
+.clawd-decor .clawd-svg{
+  display:block;
+  width:100%;
+  height:100%;
+  overflow:visible;
+  animation-delay:var(--clawd-delay,0s);
+  transform:scaleX(var(--clawd-flip,1));
+  transform-origin:50% 90%;
+}
+.clawd-decor .clawd-eyes,
+.clawd-decor .clawd-arm--r,
+.clawd-decor .clawd-arm--l,
+.clawd-decor .clawd-spark{animation-delay:var(--clawd-delay,0s)}
+
+/* Variant poses */
+.clawd--sleepy .clawd-svg{animation:clawdSleep 4.2s ease-in-out infinite}
+.clawd--sleepy .clawd-eyes{animation:none}
+.clawd--cheer .clawd-arm--up{
+  transform-box:fill-box;
+  transform-origin:50% 100%;
+}
+.clawd--cheer .clawd-arm--l.clawd-arm--up{animation:clawdCheerL 1.15s ease-in-out infinite}
+.clawd--cheer .clawd-arm--r.clawd-arm--up{animation:clawdCheerR 1.15s ease-in-out infinite}
+.clawd--wink .clawd-eyes{animation:clawdBlink 6.6s ease-in-out infinite}
+.clawd-zzz{
+  transform-box:fill-box;
+  transform-origin:0% 100%;
+  animation:clawdZzz 3.8s ease-in-out infinite;
+}
+
+/* Kicker headers */
+.clawd-decor--kicker{
+  width:32px;
+  height:33px;
+  margin-left:1px;
+  animation:clawdPopIn .55s cubic-bezier(.34,1.56,.64,1) both;
+  animation-delay:var(--clawd-delay,0s);
+}
+
+/* Feature card pets (sit bottom-right in flow) */
+.clawd-decor--pet{
+  display:block;
+  margin:14px 0 -10px auto;
+}
+.clawd-decor--quick{margin-top:18px}
+
+/* Endpoint bar mascot */
+.clawd-decor--bar{
+  width:42px;
+  height:44px;
+  animation:clawdPopIn .6s .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Landing hero: sitting on top edge of the console */
+.clawd-decor--perch{
+  position:absolute;
+  right:20px;
+  top:-52px;
+  z-index:3;
+  filter:drop-shadow(0 8px 12px rgba(0,0,0,.35));
+  animation:clawdPerchIn .65s .35s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Crew rows (landing CTA + chat empty state) */
+.clawd-crew{
+  display:flex;
+  align-items:flex-end;
+  justify-content:center;
+  pointer-events:none;
+}
+.clawd-crew .clawd-decor{display:block}
+.clawd-crew--cta{
+  position:absolute;
+  right:26px;
+  bottom:-8px;
+  z-index:2;
+  gap:2px;
+  animation:clawdPopIn .7s .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+.clawd-crew--cta .clawd-decor:nth-child(2){margin:0 -2px}
+.clawd-crew--chat{
+  gap:2px;
+  margin-top:14px;
+  animation:clawdPopIn .6s .25s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Chat empty state hero mascot */
+.clawd-decor--empty-hero{
+  margin-bottom:-6px;
+  animation:clawdPopIn .6s .05s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Docs: sleepy mascot at the end of the sidebar + peek in first section */
+.clawd-decor--side-pet{
+  align-self:center;
+  margin:16px 0 6px;
+  opacity:.92;
+}
+.clawd-host{position:relative}
+.clawd-decor--section-peek{
+  position:absolute;
+  right:4px;
+  top:-6px;
+  z-index:2;
+  filter:drop-shadow(0 10px 14px rgba(0,0,0,.35));
+  animation:clawdPeekIn .65s .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Checkkey: cheer leader above the console, peeker on the panel header */
+.clawd-decor--hero-sit{
+  display:block;
+  margin:2px auto -2px;
+  animation:clawdPopIn .6s .15s cubic-bezier(.34,1.56,.64,1) both;
+}
+.clawd-decor--panel-peek{
+  order:2;
+  margin-left:auto;
+  margin-right:4px;
+  animation:clawdPopIn .6s .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Admin login */
+.clawd-decor--auth-sit{
+  display:block;
+  margin:0 auto 12px;
+  animation:clawdPopIn .6s .15s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+/* Error page */
+.clawd-decor--error-hero{
+  display:block;
+  margin:14px auto -4px;
+  animation:clawdPopIn .6s .1s cubic-bezier(.34,1.56,.64,1) both;
+}
+.clawd-decor--error-mini{
+  display:block;
+  margin:22px auto 0;
+  animation:clawdPopIn .6s .3s cubic-bezier(.34,1.56,.64,1) both;
+}
+
+@keyframes clawdSleep{
+  0%,100%{transform:scaleX(var(--clawd-flip,1)) translateY(0) rotate(-2deg)}
+  50%{transform:scaleX(var(--clawd-flip,1)) translateY(-2px) rotate(1.5deg)}
+}
+@keyframes clawdCheerL{
+  0%,100%{transform:rotate(6deg)}
+  50%{transform:rotate(20deg)}
+}
+@keyframes clawdCheerR{
+  0%,100%{transform:rotate(-6deg)}
+  50%{transform:rotate(-20deg)}
+}
+@keyframes clawdZzz{
+  0%,100%{opacity:.25;transform:translate(0,2px)}
+  50%{opacity:.95;transform:translate(3px,-4px)}
+}
+@keyframes clawdPopIn{
+  0%{opacity:0;transform:translateY(10px) scale(.6)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes clawdPerchIn{
+  0%{opacity:0;transform:translateY(26px) scale(.7)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+@keyframes clawdPeekIn{
+  0%{opacity:0;transform:translateX(18px) rotate(8deg)}
+  100%{opacity:1;transform:translateX(0) rotate(0deg)}
+}
+
+/* Responsive: keep decor from crowding small screens */
+@media(max-width:900px){
+  .clawd-crew--cta{display:none}
+  .clawd-decor--section-peek{display:none}
+}
+@media(max-width:760px){
+  .clawd-decor--perch{display:none}
+  .clawd-decor--bar{display:none}
+  .clawd-decor--kicker{width:28px;height:29px}
+  .clawd-decor--empty-hero{width:62px!important;height:65px!important}
+  .clawd-crew--chat{display:none}
+  .clawd-decor--panel-peek{display:none}
+  .clawd-decor--auth-sit{width:54px!important;height:56px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .clawd-decor,
+  .clawd-decor *,
+  .clawd-crew{animation:none!important;transition:none!important}
+}
+
+/* Refined placements: chat trio, docs card pets, footer companion */
+.clawd-crew--chat-lead{
+  align-items:flex-end;
+  gap:2px;
+  margin-bottom:2px;
+  animation:clawdPopIn .6s .05s cubic-bezier(.34,1.56,.64,1) both;
+}
+.clawd-crew--chat-lead .clawd-decor:nth-child(2){margin:0 -4px}
+.clawd-decor--doc-pet{display:block;margin:10px 0 -6px auto}
+.clawd-decor--footer-pet{display:block;margin:10px 0 0 auto}
+.clawd-decor--footer-pet .clawd-svg{animation-duration:4s}
+
+@media(max-width:760px){
+  .clawd-crew--chat-lead .clawd-decor{zoom:.78}
+  .clawd-decor--doc-pet{display:none}
+  .clawd-decor--footer-pet{width:40px!important;height:42px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .clawd-crew--chat-lead{animation:none!important}
+}
