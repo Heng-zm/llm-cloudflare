@@ -721,8 +721,8 @@
   var INTERACTIVE = 'a,button,input,textarea,select,label,summary,[role="button"],[data-cursor]';
   function frame(){
     raf = 0;
-    rx += (mx - rx) * 0.18;
-    ry += (my - ry) * 0.18;
+    rx += (mx - rx) * 0.3;
+    ry += (my - ry) * 0.3;
     dot.style.transform = 'translate3d(' + mx + 'px,' + my + 'px,0)';
     ring.style.transform = 'translate3d(' + rx.toFixed(1) + 'px,' + ry.toFixed(1) + 'px,0)';
     if(shown && (Math.abs(mx - rx) > 0.2 || Math.abs(my - ry) > 0.2)) raf = requestAnimationFrame(frame);
