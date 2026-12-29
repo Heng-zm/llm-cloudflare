@@ -31,10 +31,11 @@
   document.addEventListener('mouseover', function(e){
     var t = e.target;
     var hit = t && t.closest ? t.closest(INTERACTIVE) : null;
-    ring.classList.toggle('is-hover', !!hit);
+    dot.classList.toggle('is-hover', !!hit);
+  ring.classList.toggle('is-hover', !!hit);
   });
-  document.addEventListener('mousedown', function(){ ring.classList.add('is-down'); });
-  document.addEventListener('mouseup', function(){ ring.classList.remove('is-down'); });
+  document.addEventListener('mousedown', function(){ dot.classList.add('is-down'); ring.classList.add('is-down'); });
+  document.addEventListener('mouseup', function(){ dot.classList.remove('is-down'); ring.classList.remove('is-down'); });
   document.documentElement.addEventListener('pointerleave', hide);
   window.addEventListener('blur', hide);
 })();
