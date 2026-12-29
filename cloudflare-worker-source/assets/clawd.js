@@ -17,9 +17,19 @@
     page = shellProbe ? 'error' : 'home';
   }
 
-  var uid = 0;
-  function clawdSvg(variant, withShadow){
-    var id = 'clawdGrad' + (++uid);
+  var VARIANTS = ['classic', 'wink', 'cheer', 'sleepy'];
+  function gradId(variant){ return 'clawdGrad-' + variant; }
+  function gradDef(id){
+    return '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">'
+      + '<stop offset="0" stop-color="#f29b78"/>'
+      + '<stop offset=".55" stop-color="#e07f5c"/>'
+      + '<stop offset="1" stop-color="#d97757"/>'
+      + '</linearGradient>';
+  }
+
+  /* Inner markup for one Clawd pose (no outer <svg>, no gradient defs). */
+  function clawdMarkup(variant){
+    var fill = 'url(#' + gradId(variant) + ')';
     var arms;
     if(variant === 'cheer'){
       arms = ''
@@ -67,22 +77,14 @@
     }
 
     return ''
-      + '<svg class="clawd-svg" viewBox="0 0 140 146" aria-hidden="true" focusable="false">'
-      + '<defs>'
-      + '<linearGradient id="' + id + '" x1="0" y1="0" x2="0" y2="1">'
-      + '<stop offset="0" stop-color="#f29b78"/>'
-      + '<stop offset=".55" stop-color="#e07f5c"/>'
-      + '<stop offset="1" stop-color="#d97757"/>'
-      + '</linearGradient>'
-      + '</defs>'
-      + (withShadow === false ? '' : '<ellipse class="clawd-shadow" cx="70" cy="134" rx="34" ry="6"/>')
+      + '<ellipse class="clawd-shadow" cx="70" cy="134" rx="34" ry="6"/>'
       + '<g class="clawd-figure">'
       + '<rect x="30" y="99" width="16" height="24" rx="8" fill="#b8593c"/>'
       + '<rect x="54" y="102" width="16" height="21" rx="8" fill="#b8593c"/>'
       + '<rect x="74" y="102" width="16" height="21" rx="8" fill="#b8593c"/>'
       + '<rect x="94" y="99" width="16" height="24" rx="8" fill="#b8593c"/>'
       + arms
-      + '<path d="M28 44 H46 V34 H94 V44 H112 Q122 44 122 54 V92 Q122 108 106 108 H34 Q18 108 18 92 V54 Q18 44 28 44 Z" fill="url(#' + id + ')" stroke="#a94d32" stroke-width="3" stroke-linejoin="round"/>'
+      + '<path d="M28 44 H46 V34 H94 V44 H112 Q122 44 122 54 V92 Q122 108 106 108 H34 Q18 108 18 92 V54 Q18 44 28 44 Z" fill="' + fill + '" stroke="#a94d32" stroke-width="3" stroke-linejoin="round"/>'
       + '<path d="M34 54 Q36 49 43 49 H97 Q104 49 106 54" fill="none" stroke="rgba(255,255,255,.35)" stroke-width="4" stroke-linecap="round"/>'
       + eyes
       + '<ellipse cx="38" cy="91" rx="8" ry="4.5" fill="#ff9f87" opacity=".55"/>'
@@ -91,8 +93,48 @@
       + '</g>'
       + '<path class="clawd-spark" d="M120 18 l3.2 7.6 7.8 1.2 -5.6 5.4 1.3 7.8 -6.7-3.8 -6.7 3.8 1.3-7.8 -5.6-5.4 7.8-1.2z" fill="#ffd9a8"/>'
       + '<path class="clawd-spark clawd-spark--2" d="M20 24 l2 4.8 5 .8 -3.6 3.4 .8 5 -4.2-2.4 -4.2 2.4 .8-5 -3.6-3.4 5-.8z" fill="#ffc48f"/>'
-      + extra
+      + extra;
+  }
+
+  /* Single interactive widget keeps the full inline SVG (per-part animations). */
+  function widgetSvg(){
+    return '<svg class="clawd-svg" viewBox="0 0 140 146" aria-hidden="true" focusable="false">'
+      + '<defs>' + gradDef('clawdGrad-widget') + '</defs>'
+      + clawdMarkup('classic').replace('url(#clawdGrad-classic)', 'url(#clawdGrad-widget)')
       + '</svg>';
+  }
+
+  /* One shared sprite: 4 symbols + 4 gradients for every decorative Clawd. */
+  function ensureSprite(){
+    if(document.getElementById('clawd-sprite')) return;
+    var defs = '';
+    var symbols = '';
+    VARIANTS.forEach(function(v){
+      defs += gradDef(gradId(v));
+      symbols += '<symbol id="clawd-sym-' + v + '" viewBox="0 0 140 146">' + clawdMarkup(v) + '</symbol>';
+    });
+    var svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+    svg.setAttribute('id', 'clawd-sprite');
+    svg.setAttribute('class', 'clawd-sprite');
+    svg.setAttribute('aria-hidden', 'true');
+    svg.setAttribute('focusable', 'false');
+    svg.innerHTML = '<defs>' + defs + '</defs>' + symbols;
+    document.body.appendChild(svg);
+  }
+
+  function decorSvg(variant){
+    var v = VARIANTS.indexOf(variant) >= 0 ? variant : 'classic';
+    return '<svg class="clawd-svg" viewBox="0 0 140 146" aria-hidden="true" focusable="false"><use href="#clawd-sym-' + v + '"/></svg>';
+  }
+
+  /* Pause decor animations while offscreen (saves CPU/GPU on long pages). */
+  var visibilityObserver = null;
+  if(typeof IntersectionObserver === 'function'){
+    visibilityObserver = new IntersectionObserver(function(entries){
+      for(var i = 0; i < entries.length; i++){
+        entries[i].target.classList.toggle('clawd-paused', !entries[i].isIntersecting);
+      }
+    }, { rootMargin: '80px 0px' });
   }
 
   /* ---------- Decorative Clawd clan ---------- */
@@ -108,7 +150,8 @@
     el.style.setProperty('--clawd-size', (size || 48) + 'px');
     if(opts.delay) el.style.setProperty('--clawd-delay', opts.delay + 's');
     if(opts.flip) el.style.setProperty('--clawd-flip', '-1');
-    el.innerHTML = clawdSvg(variant || 'classic', opts.shadow !== false);
+    el.innerHTML = decorSvg(variant);
+    if(visibilityObserver) visibilityObserver.observe(el);
     return el;
   }
 
@@ -264,7 +307,7 @@
     wrap.innerHTML = ''
       + '<span class="clawd-aura" aria-hidden="true"></span>'
       + '<button class="clawd-btn" type="button" aria-label="Clawd the mascot — click to say hi">'
-      + clawdSvg('classic', true)
+      + widgetSvg()
       + '<span class="clawd-fx" aria-hidden="true">'
       + '<span class="clawd-heart">&#9829;</span>'
       + '<span class="clawd-heart">&#10022;</span>'
@@ -338,7 +381,7 @@
   }
 
   function init(){
-    try { addDecor(); } catch(e){}
+    try { ensureSprite(); addDecor(); } catch(e){}
     addWidget();
   }
 
