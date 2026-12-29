@@ -21,6 +21,7 @@ import jetbrainsMonoLatinExtWoff from "./fonts/jetbrains-mono-latin-ext.woff2";
 import notoSansKhmerKhmerWoff from "./fonts/noto-sans-khmer-khmer.woff2";
 import ambientCss from "./assets/ambient.css";
 import motionCss from "./assets/motion.css";
+import footerCss from "./assets/footer.css";
 import landingCss from "./assets/landing.css";
 import landingJs from "./assets/landing.js";
 import checkkeyCss from "./assets/checkkey.css";
@@ -1435,6 +1436,7 @@ var ICON_ASSETS = {
 var SITE_TEXT_ASSETS = [
   ambientCss,
   motionCss,
+  footerCss,
   fontsCss,
   landingCss,
   landingJs,
@@ -1451,6 +1453,7 @@ var SITE_TEXT_ASSETS = [
 var SITE_TEXT_ROUTES = {
   "/assets/ambient.css": [ambientCss, "text/css; charset=UTF-8"],
   "/assets/motion.css": [motionCss, "text/css; charset=UTF-8"],
+  "/assets/footer.css": [footerCss, "text/css; charset=UTF-8"],
   "/assets/landing.css": [landingCss, "text/css; charset=UTF-8"],
   "/assets/landing.js": [landingJs, "text/javascript; charset=UTF-8"],
   "/assets/checkkey.css": [checkkeyCss, "text/css; charset=UTF-8"],
