@@ -11,6 +11,7 @@ import landingHtml from "./landing.html";
 import checkkeyHtml from "./checkkey.html";
 import chatHtml from "./chat.html";
 import errorHtml from "./error.html";
+import familyHtml from "./family.html";
 
 // Self-hosted fonts, split page CSS/JS, PWA assets.
 import fontsCss from "./fonts.css";
@@ -1327,13 +1328,15 @@ var COMMON_SECURITY_HEADERS = {
   "Strict-Transport-Security": "max-age=31536000; includeSubDomains"
 };
 var PAGE_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
+var FAMILY_CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self' https://assets.21st.dev; media-src https://assets.21st.dev; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'; object-src 'none'";
 var API_CSP = "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
 var COMMON_SECURITY_HEADER_ENTRIES = Object.entries(COMMON_SECURITY_HEADERS);
 function applySecurityHeaders(headers, path, method) {
   for (const [name, value] of COMMON_SECURITY_HEADER_ENTRIES) headers.set(name, value);
   const contentType = headers.get("Content-Type") || "";
   const swPolicy = "default-src 'self'; script-src 'self'; connect-src 'self'";
-  headers.set("Content-Security-Policy", /^text\/html\b/i.test(contentType) ? PAGE_CSP : path === "/sw.js" ? swPolicy : API_CSP);
+  const isFamily = path === "/family" || path === "/family/";
+  headers.set("Content-Security-Policy", /^text\/html\b/i.test(contentType) ? isFamily ? FAMILY_CSP : PAGE_CSP : path === "/sw.js" ? swPolicy : API_CSP);
   const isV1 = path === "/v1" || path.startsWith("/v1/");
   const isAdmin = path === "/admin" || path.startsWith("/admin/");
   const isUserPage = path === "/checkkey" || path === "/checkkey/" || path === "/chat" || path === "/chat/";
@@ -4331,6 +4334,8 @@ app.get("/docs", async (c) => {
 });
 app.get("/checkkey", (c) => serveVersionedHtml(c, checkkeyHtml, PAGE_CACHE_PRIVATE));
 app.get("/chat", (c) => serveVersionedHtml(c, chatHtml, PAGE_CACHE_PRIVATE));
+app.get("/family", (c) => serveVersionedHtml(c, familyHtml, PAGE_CACHE_PUBLIC));
+app.get("/family/", (c) => serveVersionedHtml(c, familyHtml, PAGE_CACHE_PUBLIC));
 app.get("/health", (c) => json(c, { ok: true, service: "llm-cloudflare-gateway", time: now(), database: databaseStatus(c.env) }));
 app.get("/og.png", (c) => {
   return new Response(ogPng, { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400", "Access-Control-Allow-Origin": "*" } });
